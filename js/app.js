@@ -68,7 +68,7 @@ function auswahlUebernehmen() {
   // vier Striche (12, 3, 6, 9), die den Ring kreuzen
   const g = $('ticks')
   for (let i = 0; i < 4; i++) {
-    const a = (i / 4) * Math.PI * 2, r1 = 71, r2 = 90
+    const a = (i / 4) * Math.PI * 2, r1 = 73, r2 = 84
     const l = document.createElementNS('http://www.w3.org/2000/svg', 'line')
     l.setAttribute('x1', 100 + Math.sin(a) * r1); l.setAttribute('y1', 100 - Math.cos(a) * r1)
     l.setAttribute('x2', 100 + Math.sin(a) * r2); l.setAttribute('y2', 100 - Math.cos(a) * r2)
