@@ -21,6 +21,7 @@ Gemerkte Orte (z. B. das Büro) starten den Timer bei Ankunft und stoppen ihn be
 | Nachträglich zuordnen | Eintrag in „Heute“ antippen; offene Einträge früherer Tage stehen dort ebenfalls. |
 | Auswertung | Woche/Monat als PDF (über Drucken → „Als PDF sichern“), Markdown oder CSV (Excel-tauglich, Semikolon, UTF-8). |
 | Geräte | iPhone 12/13 mini (375 pt) bis Pro Max; geprüft bis 320 px Breite. |
+| Hell/Dunkel | Folgt dem iPhone; runder Knopf am Seitenende legt es fest. |
 
 ## Offen
 
