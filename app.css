@@ -64,6 +64,7 @@ h2{margin:0;font-size:15px;font-weight:600}
 .well{touch-action:pan-y}
 #newbtn{justify-self:center;border-radius:999px;padding:14px 22px;font-size:14px;font-weight:600}
 #lvl{grid-template-columns:repeat(3,1fr)}
+#lvl button{padding:10px 4px}
 #lvl button:disabled{opacity:.4}
 #parent{font-size:14px}
 body.editing .pick{outline:2px solid var(--acc);outline-offset:-2px}
@@ -153,3 +154,33 @@ body.hilfe #veil{opacity:1;pointer-events:auto}body.hilfe #hilfe{transform:trans
 
 /* Fuß */
 footer .links{display:flex;gap:14px;justify-content:center;flex-wrap:wrap}
+
+/* Stundenkontingent und Leistungszeitraum des gewählten Projekts */
+#kont{border-radius:28px;padding:14px 20px;display:grid;gap:9px;font-size:13px}
+#kont .kk{display:flex;justify-content:space-between;gap:10px;align-items:baseline;color:var(--mut);font-variant-numeric:tabular-nums}
+#kont .kk b{color:var(--ink);font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#kont .kk span:last-child{text-align:end}
+#kstand{color:var(--ink);font-weight:600}
+.kbar{height:12px;border-radius:999px;background:var(--bg);box-shadow:inset 3px 3px 6px var(--dk),inset -3px -3px 6px var(--hl);overflow:hidden}
+.kbar i{display:block;height:100%;width:0;border-radius:999px;background:linear-gradient(90deg,var(--acc2),var(--acc));transition:width .6s cubic-bezier(.3,1.2,.4,1)}
+#kont.knapp #krest{color:var(--acc);font-weight:600}
+#kont.ueber .kbar i{background:repeating-linear-gradient(135deg,#D9480F 0 8px,var(--acc) 8px 16px)}
+#kont.ueber #krest,#kont .warnt{color:#D9480F;font-weight:600}
+#kont.ohne .kbar{display:none}
+
+/* Projekt anlegen / bearbeiten */
+#pform{display:grid;gap:10px}
+.fl{display:flex;align-items:center;gap:10px;border-radius:22px;padding:6px 16px;min-height:52px}
+.fl span{font-size:13px;color:var(--mut);flex:none;width:96px;line-height:1.2}
+.fl input{flex:1;background:transparent;outline:none;font-size:16px;padding:8px 0;width:100%}
+.fl input[type=date]{-webkit-appearance:none;appearance:none;min-height:36px;text-align:start}
+.fl input[type=date]::-webkit-date-and-time-value{text-align:start}
+.fl em{font-style:normal;color:var(--mut)}
+.fl2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.fl2 .fl{flex-direction:column;align-items:stretch;gap:0;padding:8px 16px}
+.fl2 .fl span{width:auto}
+.fl2 .fl input{padding:2px 0}
+.pfa{display:flex;justify-content:space-between;align-items:center;gap:10px;padding-top:4px}
+.go{border-radius:999px;padding:12px 26px;font-weight:600;background:linear-gradient(90deg,var(--acc),var(--acc2));color:#fff;box-shadow:5px 5px 11px var(--dk),-5px -5px 11px var(--hl)}
+#verwalten{display:flex;gap:14px;flex-wrap:wrap;align-items:baseline}
+#verwalten:empty{display:none}

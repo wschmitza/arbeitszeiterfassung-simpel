@@ -1,6 +1,6 @@
 // Zeiterfassung – Oberfläche und Abläufe.
 import * as daten from './daten.js'
-import { bezeichnung, kunde, projekt, unterprojekt, projekteVon, unterprojekteVon, neueId } from './daten.js'
+import { bezeichnung, kunde, projekt, unterprojekt, unterprojekteVon, neueId, kontingentStand, tagBeginn } from './daten.js'
 import { zwei, uhr, dauer, datum, kw, tagSchluessel, mitternacht } from './format.js'
 import * as ausgabe from './export.js'
 
@@ -11,12 +11,16 @@ const ruhig = matchMedia('(prefers-reduced-motion: reduce)').matches
 const NEU_ZUORDNEN_MS = 2 * 60e3 // so lange gilt eine neue Auswahl noch für den laufenden Eintrag
 const MIN_EINTRAG_MS = 60e3 // kürzere Einträge (versehentlich angetippt) werden verworfen
 const VERLASSEN_MESSUNGEN = 2 // so viele Messungen außerhalb, bevor „verlassen“ gilt (GPS springt)
-const NAMEN = { kundeId: 'Kunde', projektId: 'Projekt', unterprojektId: 'Unterprojekt' }
+const NAMEN = { projektId: 'Projekt', unterprojektId: 'Unterprojekt' }
+const KNAPP = 0.8 // ab diesem Anteil am Kontingent wird der Rest hervorgehoben
+const LEER = () => ({ projektId: null, unterprojektId: null })
+const gleich = (a, b) => a.projektId === b.projektId && a.unterprojektId === b.unterprojektId
 
 let D = daten.laden()
 function sichern() {
   if (!daten.speichern(D)) meldung('Speichern fehlgeschlagen – Speicher voll?')
 }
+sichern() // ggf. umgestellte ältere Daten gleich festhalten
 
 /* ---------- Ziel der Balken ---------- */
 // Normalerweise die Auswahl für den nächsten/laufenden Eintrag; beim Bearbeiten der gewählte Eintrag.
@@ -24,16 +28,15 @@ let bearbeite = null // 'laufend' | Eintrags-ID | null
 const bearbeitet = () => (bearbeite === 'laufend' ? D.laufend : bearbeite ? D.eintraege.find((e) => e.id === bearbeite) : null)
 const ziel = () => bearbeitet() || D.auswahl
 function liste(k, z = ziel()) {
-  if (k === 'kundeId') return D.kunden
-  if (k === 'projektId') return z.kundeId ? projekteVon(D, z.kundeId) : []
+  if (k === 'projektId') return D.projekte
   return z.projektId ? unterprojekteVon(D, z.projektId) : []
 }
-const nameVon = (k, id) => (k === 'kundeId' ? kunde(D, id) : k === 'projektId' ? projekt(D, id) : unterprojekt(D, id))?.name
+const nameVon = (k, id) => (k === 'projektId' ? projekt(D, id) : unterprojekt(D, id))?.name
 
 /* ---------- Start / Stopp ---------- */
 function start(ort = null) {
   const jetzt = Date.now()
-  if (ort) D.auswahl = { kundeId: null, projektId: null, unterprojektId: null } // automatisch: Zuordnung bleibt offen
+  if (ort) D.auswahl = LEER() // automatisch: Zuordnung bleibt offen
   D.laufend = { id: neueId(), start: jetzt, ...D.auswahl, ort, gewaehlt: jetzt }
 }
 /** Beendet den laufenden Eintrag. Gibt false zurück, wenn er zu kurz war und verworfen wurde. */
@@ -55,8 +58,8 @@ function umschalten() {
 // laufenden Eintrag, sonst endet der alte Eintrag und ein neuer beginnt.
 function auswahlUebernehmen() {
   const l = D.laufend, a = D.auswahl
-  if (!l || (l.kundeId === a.kundeId && l.projektId === a.projektId && l.unterprojektId === a.unterprojektId)) return
-  if (!l.kundeId || Date.now() - l.gewaehlt < NEU_ZUORDNEN_MS) { Object.assign(l, a, { gewaehlt: Date.now() }); return }
+  if (!l || gleich(l, a)) return
+  if (!l.projektId || Date.now() - l.gewaehlt < NEU_ZUORDNEN_MS) { Object.assign(l, a, { gewaehlt: Date.now() }); return }
   stopp(); start(); meldung('Gewechselt zu ' + bezeichnung(D, a))
 }
 
@@ -85,8 +88,8 @@ function zeigeUhr() {
   const f = (ms / 3600e3) % 1 // eine Runde = eine Stunde
   $('hand').setAttribute('transform', `rotate(${f * 360} 100 100)`)
   $('arc').setAttribute('stroke-dasharray', l ? `${(f * 100).toFixed(2)} 100` : '0 100')
-  const offen = l && !l.kundeId
-  $('tsub').textContent = l ? (offen ? 'Kunde noch offen' : 'seit ' + uhr(l.start) + (l.ort ? ' · ' + l.ort : '')) : 'bereit'
+  const offen = l && !l.projektId
+  $('tsub').textContent = l ? (offen ? 'Projekt noch offen' : 'seit ' + uhr(l.start) + (l.ort ? ' · ' + l.ort : '')) : 'bereit'
   $('tsub').classList.toggle('open', !!offen)
   $('tstate').innerHTML = l ? SYMBOL.stopp + 'Stopp' : SYMBOL.start + 'Start'
   $('dial').setAttribute('aria-label', l ? 'Zeiterfassung stoppen, läuft seit ' + uhr(l.start) : 'Zeiterfassung starten')
@@ -108,40 +111,72 @@ function zeigeKopf() {
 }
 
 /* ---------- Auswahlbalken ---------- */
-const fuellung = { kundeId: 0, projektId: 0, unterprojektId: 0 }
+// Füllstand: beim Projekt mit Kontingent der verbrauchte Anteil, sonst Anteil am 8-Stunden-Tag (heute)
+const fuellung = { projektId: 0, unterprojektId: 0 }
 function zeigeBalken() {
   const z = ziel(), b = bearbeitet()
   document.body.classList.toggle('editing', !!b)
+  const p = projekt(D, z.projektId), st = p ? kontingentStand(D, p) : null
   for (const el of $$('.pick')) {
     const k = el.dataset.k, w = el.querySelector('.well'), v = el.querySelector('.val'), L = liste(k, z), n = nameVon(k, z[k])
-    const elternDa = k === 'kundeId' || (k === 'projektId' ? !!z.kundeId : !!z.projektId)
+    const elternDa = k === 'projektId' || !!z.projektId
     w.classList.toggle('off', !elternDa)
-    el.querySelector('.nx').disabled = !elternDa || !L.length || (k === 'kundeId' && L.length < 2 && !!z.kundeId)
+    el.querySelector('.nx').disabled = !elternDa || !L.length || (k === 'projektId' && L.length < 2 && !!z.projektId)
     const i = L.findIndex((x) => x.id === z[k])
     el.querySelector('.pos').textContent = L.length > 1 && i >= 0 ? `${i + 1}/${L.length}` : ''
-    v.textContent = n || (!elternDa ? 'zuerst ' + (k === 'projektId' ? 'Kunde' : 'Projekt') : !L.length ? (k === 'kundeId' ? 'antippen zum Anlegen' : '– keins –') : k === 'kundeId' ? '– wählen –' : '– ohne –')
+    v.textContent = n || (!elternDa ? 'zuerst Projekt' : !L.length ? (k === 'projektId' ? 'antippen zum Anlegen' : '– keins –') : k === 'projektId' ? '– wählen –' : '– ohne –')
     v.classList.toggle('empty', !n)
-    const ms = n && !b ? heuteMs((e) => e.kundeId === z.kundeId && (k === 'kundeId' || e.projektId === z.projektId) && (k !== 'unterprojektId' || e.unterprojektId === z.unterprojektId)) : 0
-    el.querySelector('.lab i').textContent = ms >= 60000 ? '· ' + dauer(ms) + ' h heute' : ''
-    fuellung[k] = Math.min(1, ms / (8 * 3600e3))
-    w.setAttribute('aria-label', NAMEN[k] + ': ' + (n || 'keine Auswahl') + (L.length ? ', antippen für nächste' : ''))
+    let info = '', anteil = 0
+    if (k === 'projektId' && st?.soll) {
+      info = st.rest >= 0 ? '· noch ' + dauer(st.rest) + ' h' : '· ' + dauer(-st.rest) + ' h drüber'
+      anteil = st.anteil
+    } else if (n && !b) {
+      const ms = heuteMs((e) => e.projektId === z.projektId && (k === 'projektId' || e.unterprojektId === z.unterprojektId))
+      if (ms >= 60000) info = '· ' + dauer(ms) + ' h heute'
+      anteil = ms / (8 * 3600e3)
+    }
+    el.querySelector('.lab i').textContent = info
+    fuellung[k] = Math.min(1, anteil)
+    w.setAttribute('aria-label', NAMEN[k] + ': ' + (n || 'keine Auswahl') + (info ? ' ' + info.slice(2) : '') + (L.length ? ', antippen für nächstes' : ''))
   }
+  zeigeKontingent(p, st)
   zeigeBearbeiten()
+}
+const kurz = (s) => { const [j, m, t] = s.split('-'); return `${t}.${m}.${j.slice(2)}` }
+function zeigeKontingent(p, st) {
+  const box = $('kont')
+  box.hidden = !p || !(p.kundeId || p.von || p.bis || p.kontingent)
+  if (box.hidden) return
+  $('kkunde').textContent = kunde(D, p.kundeId)?.name ?? (p.kontingent ? 'Stundenkontingent' : 'Leistungszeitraum')
+  $('kzeit').textContent = p.von && p.bis ? `${kurz(p.von)} – ${kurz(p.bis)}` : p.von ? 'ab ' + kurz(p.von) : p.bis ? 'bis ' + kurz(p.bis) : ''
+  $('kzeit').classList.toggle('warnt', st.phase !== 'in')
+  if (st.phase === 'nach') $('kzeit').textContent = 'Leistungszeitraum endete ' + kurz(p.bis)
+  if (st.phase === 'vor') $('kzeit').textContent = 'Leistungszeitraum ab ' + kurz(p.von)
+  box.classList.toggle('ohne', !st.soll)
+  box.classList.toggle('ueber', !!st.soll && st.rest < 0)
+  box.classList.toggle('knapp', !!st.soll && st.rest >= 0 && st.anteil >= KNAPP)
+  if (st.soll) {
+    $('kfill').style.width = Math.min(100, st.anteil * 100).toFixed(1) + '%'
+    $('kstand').textContent = `${dauer(st.ms)} von ${dauer(st.soll)} h`
+    $('krest').textContent = st.rest >= 0 ? `noch ${dauer(st.rest)} h · ${Math.round(st.anteil * 100)} %` : `${dauer(-st.rest)} h über Kontingent`
+  } else {
+    $('kstand').textContent = dauer(st.ms) + ' h erfasst' + (p.von || p.bis ? ' im Zeitraum' : '')
+    $('krest').textContent = 'kein Kontingent'
+  }
 }
 function waehle(k, id) {
   const z = ziel()
   if (z[k] !== id) {
     z[k] = id
-    if (k === 'kundeId') { z.projektId = liste('projektId', z)[0]?.id ?? null; z.unterprojektId = null }
     if (k === 'projektId') z.unterprojektId = null
   }
-  if (bearbeite === 'laufend') { D.laufend.gewaehlt = Date.now(); D.auswahl = { kundeId: D.laufend.kundeId, projektId: D.laufend.projektId, unterprojektId: D.laufend.unterprojektId } }
+  if (bearbeite === 'laufend') { D.laufend.gewaehlt = Date.now(); D.auswahl = { projektId: D.laufend.projektId, unterprojektId: D.laufend.unterprojektId } }
   else if (!bearbeite) auswahlUebernehmen()
   sichern(); alles()
 }
 function blaettern(k, richtung) {
   const z = ziel(), ids = liste(k).map((x) => x.id)
-  if (k !== 'kundeId') ids.push(null) // Projekt/Unterprojekt dürfen leer bleiben
+  if (k !== 'projektId') ids.push(null) // Unterprojekt darf leer bleiben
   if (!ids.length || (ids.length === 1 && ids[0] === z[k])) return
   const i = ids.indexOf(z[k] ?? null)
   waehle(k, ids[(i + richtung + ids.length) % ids.length])
@@ -155,8 +190,9 @@ for (const el of $$('.pick')) {
   let x0 = null, gewischt = false
   w.addEventListener('pointerdown', (e) => { x0 = e.clientX; gewischt = false })
   w.addEventListener('pointerup', (e) => { if (x0 !== null && Math.abs(e.clientX - x0) > 40) { blaettern(k, e.clientX < x0 ? 1 : -1); gewischt = true } x0 = null })
-  w.onclick = () => { if (gewischt) return; if (k === 'kundeId' && !D.kunden.length) blattOeffnen('kundeId'); else blaettern(k, 1) }
+  w.onclick = () => { if (gewischt) return; if (k === 'projektId' && !D.projekte.length) blattOeffnen('neuP'); else blaettern(k, 1) }
 }
+$('kont').onclick = () => { if (ziel().projektId) blattOeffnen('bearbP') }
 
 /* ---------- Eintrag bearbeiten: zuordnen, Zeiten, löschen ---------- */
 function zeigeBearbeiten() {
@@ -196,78 +232,105 @@ $('eloeschen').onclick = () => {
 $('editdone').onclick = () => { bearbeite = null; alles() }
 $('nachtragen').onclick = () => {
   const ende = Math.floor(Date.now() / 60e3) * 60e3, start = Math.max(+mitternacht(ende), ende - 3600e3)
-  const e = { id: neueId(), start, ende, kundeId: null, projektId: null, unterprojektId: null, ort: null }
+  const e = { id: neueId(), start, ende, ...LEER(), ort: null }
   if (ende - start < MIN_EINTRAG_MS) return meldung('Kurz nach Mitternacht – bitte später nachtragen')
   D.eintraege.push(e); bearbeite = e.id; sichern(); alles()
   $('picks').scrollIntoView({ behavior: ruhig ? 'auto' : 'smooth', block: 'start' })
   meldung('Zeiten und Zuordnung einstellen, dann „Fertig“')
 }
 
-/* ---------- Anlegen, umbenennen, entfernen ---------- */
-let ebene = 'kundeId'
-function blattOeffnen(k) {
-  ebene = k; zeigeBlatt(); $('addin').value = ''
+/* ---------- Projekt anlegen/bearbeiten, Unterprojekt anlegen/umbenennen, entfernen ---------- */
+let modus = 'neuP' // 'neuP' | 'neuU' | 'bearbP'
+function blattOeffnen(m) {
+  modus = m; $('addin').value = ''; zeigeBlatt(true)
   document.body.classList.add('sheet')
-  setTimeout(() => $('addin').focus({ preventScroll: true }), 60)
+  setTimeout(() => (modus === 'neuU' ? $('addin') : $('pname')).focus({ preventScroll: true }), 60)
 }
 function blattZu() { document.body.classList.toggle('sheet', false); document.body.classList.toggle('hilfe', false) }
-function zeigeBlatt() {
-  const z = ziel()
-  if (ebene === 'projektId' && !z.kundeId) ebene = 'kundeId'
-  if (ebene === 'unterprojektId' && !z.projektId) ebene = z.kundeId ? 'projektId' : 'kundeId'
+function zeigeBlatt(formularFuellen) {
+  const z = ziel(), p = projekt(D, z.projektId)
+  if (modus !== 'neuP' && !p) modus = 'neuP'
   for (const b of $$('#lvl button')) {
-    const k = b.dataset.k
-    b.disabled = k === 'projektId' ? !z.kundeId : k === 'unterprojektId' ? !z.projektId : false
-    b.setAttribute('aria-pressed', k === ebene)
+    b.disabled = b.dataset.m !== 'neuP' && !p
+    b.setAttribute('aria-pressed', b.dataset.m === modus)
   }
-  $('parent').textContent = ebene === 'kundeId' ? 'Neuer Kunde' : ebene === 'projektId' ? 'Neues Projekt für ' + kunde(D, z.kundeId).name : `Neues Unterprojekt für ${kunde(D, z.kundeId).name} · ${projekt(D, z.projektId).name}`
-  $('addin').placeholder = NAMEN[ebene] + 'name …'
-  // aktuelle Auswahl dieser Ebene umbenennen oder entfernen
-  let r = $('verwalten')
-  if (!r) { r = document.createElement('div'); r.id = 'verwalten'; r.className = 'mut'; r.style.cssText = 'display:flex;gap:14px;flex-wrap:wrap;align-items:baseline'; $('sheet').appendChild(r) }
-  const id = z[ebene], n = nameVon(ebene, id)
-  r.innerHTML = ''
-  if (!n) return
-  const t = document.createElement('span'); t.textContent = `„${n}“:`; r.appendChild(t)
+  const proj = modus !== 'neuU'
+  $('pform').hidden = !proj; $('addrow').hidden = proj
+  $('parent').textContent = modus === 'neuP' ? 'Kunde, Leistungszeitraum und Kontingent sind optional.' : modus === 'bearbP' ? `„${p.name}“ bearbeiten` : `Neues Unterprojekt für „${p.name}“`
+  $('pok').textContent = modus === 'bearbP' ? 'Speichern' : 'Anlegen'
+  $('pweg').hidden = modus !== 'bearbP'
+  $('kundenliste').innerHTML = ''
+  for (const k of [...D.kunden].sort((a, b) => a.name.localeCompare(b.name, 'de'))) { const o = document.createElement('option'); o.value = k.name; $('kundenliste').appendChild(o) }
+  if (proj && formularFuellen) {
+    const q = modus === 'bearbP' ? p : null
+    $('pname').value = q?.name ?? ''
+    $('pkunde').value = q ? kunde(D, q.kundeId)?.name ?? '' : ''
+    $('pvon').value = q?.von ?? ''
+    $('pbis').value = q?.bis ?? ''
+    $('pkont').value = q?.kontingent ? String(q.kontingent).replace('.', ',') : ''
+  }
+  // Unterprojekt: das gewählte umbenennen oder entfernen
+  const r = $('verwalten'); r.innerHTML = ''
+  const u = unterprojekt(D, z.unterprojektId)
+  if (modus !== 'neuU' || !u) return
+  const t = document.createElement('span'); t.textContent = `„${u.name}“:`; r.appendChild(t)
   const um = document.createElement('button'); um.className = 'link'; um.textContent = 'umbenennen'; r.appendChild(um)
   const weg = document.createElement('button'); weg.className = 'link warn'; weg.textContent = 'entfernen'; r.appendChild(weg)
   um.onclick = () => {
-    const neu = (prompt(NAMEN[ebene] + ' umbenennen', n) ?? '').trim()
-    if (!neu || neu === n) return
-    const liste = ebene === 'kundeId' ? D.kunden : ebene === 'projektId' ? D.projekte : D.unterprojekte
-    liste.find((x) => x.id === id).name = neu
-    sichern(); zeigeBlatt(); alles(); meldung('Umbenannt in „' + neu + '“')
+    const neu = (prompt('Unterprojekt umbenennen', u.name) ?? '').trim()
+    if (!neu || neu === u.name) return
+    if (unterprojekteVon(D, u.projektId).some((x) => x !== u && x.name.toLowerCase() === neu.toLowerCase())) return meldung(`„${neu}“ gibt es hier schon`)
+    u.name = neu; sichern(); zeigeBlatt(); alles(); meldung('Umbenannt in „' + neu + '“')
   }
-  weg.onclick = () => entfernen(ebene, id, n)
+  weg.onclick = () => entfernen('unterprojektId', u.id, u.name)
 }
+const benutztVon = (pruef) => [...D.eintraege, ...(D.laufend ? [D.laufend] : [])].some(pruef)
+function kundenAufraeumen() { D.kunden = D.kunden.filter((k) => D.projekte.some((p) => p.kundeId === k.id)) }
 function entfernen(k, id, n) {
   // Was an Einträgen hängt, bleibt erhalten: dann nur umbenennen
-  const projekte = k === 'kundeId' ? projekteVon(D, id).map((p) => p.id) : k === 'projektId' ? [id] : []
-  const unter = k === 'unterprojektId' ? [id] : D.unterprojekte.filter((u) => projekte.includes(u.projektId)).map((u) => u.id)
-  const alle = [...D.eintraege, ...(D.laufend ? [D.laufend] : [])]
-  const benutzt = alle.some((e) => (k === 'kundeId' && e.kundeId === id) || projekte.includes(e.projektId) || unter.includes(e.unterprojektId))
-  if (benutzt) return meldung(`„${n}“ hat erfasste Zeiten – nur umbenennen möglich`)
-  const was = k === 'kundeId' && projekte.length ? ' samt seinen Projekten' : k === 'projektId' && unter.length ? ' samt Unterprojekten' : ''
+  const unter = k === 'unterprojektId' ? [id] : unterprojekteVon(D, id).map((u) => u.id)
+  if (benutztVon((e) => (k === 'projektId' && e.projektId === id) || unter.includes(e.unterprojektId))) return meldung(`„${n}“ hat erfasste Zeiten – nur ändern möglich`)
+  const was = k === 'projektId' && unter.length ? ' samt Unterprojekten' : ''
   if (!confirm(`„${n}“${was} entfernen?`)) return
-  if (k === 'kundeId') D.kunden = D.kunden.filter((x) => x.id !== id)
-  D.projekte = D.projekte.filter((x) => !projekte.includes(x.id))
+  if (k === 'projektId') D.projekte = D.projekte.filter((x) => x.id !== id)
   D.unterprojekte = D.unterprojekte.filter((x) => !unter.includes(x.id))
+  kundenAufraeumen()
   const z = ziel()
-  if (z[k] === id) { z[k] = null; if (k === 'kundeId') z.projektId = null; if (k !== 'unterprojektId') z.unterprojektId = null }
-  sichern(); zeigeBlatt(); alles(); meldung(`„${n}“ entfernt`)
+  if (z[k] === id) { z[k] = null; z.unterprojektId = null }
+  if (k === 'projektId') blattZu(); else zeigeBlatt()
+  sichern(); alles(); meldung(`„${n}“ entfernt`)
 }
-for (const b of $$('#lvl button')) b.onclick = () => { ebene = b.dataset.k; zeigeBlatt(); $('addin').focus({ preventScroll: true }) }
-$('newbtn').onclick = () => blattOeffnen('kundeId')
+for (const b of $$('#lvl button')) b.onclick = () => { modus = b.dataset.m; zeigeBlatt(true); (modus === 'neuU' ? $('addin') : $('pname')).focus({ preventScroll: true }) }
+$('newbtn').onclick = () => blattOeffnen('neuP')
+$('pweg').onclick = () => { const p = projekt(D, ziel().projektId); if (p) entfernen('projektId', p.id, p.name) }
+$('pform').onsubmit = (e) => {
+  e.preventDefault()
+  const name = $('pname').value.trim(), kname = $('pkunde').value.trim(), von = $('pvon').value || null, bis = $('pbis').value || null
+  const ktext = $('pkont').value.trim().replace(',', '.'), kontingent = ktext ? Number(ktext) : null
+  if (!name) { $('pname').focus(); return meldung('Bitte einen Projektnamen eingeben') }
+  if (ktext && !(kontingent > 0)) { $('pkont').focus(); return meldung('Kontingent bitte als Zahl in Stunden, z. B. 40 oder 37,5') }
+  if (von && bis && tagBeginn(von) > tagBeginn(bis)) return meldung('Leistungszeitraum: Beginn liegt nach dem Ende')
+  const alt = modus === 'bearbP' ? projekt(D, ziel().projektId) : null
+  if (D.projekte.some((x) => x !== alt && x.name.toLowerCase() === name.toLowerCase())) return meldung(`Projekt „${name}“ gibt es schon`)
+  let kundeId = null
+  if (kname) {
+    let k = D.kunden.find((x) => x.name.toLowerCase() === kname.toLowerCase())
+    if (!k) { k = { id: neueId(), name: kname }; D.kunden.push(k) }
+    kundeId = k.id
+  }
+  const werte = { name, kundeId, von, bis, kontingent }
+  if (alt) { Object.assign(alt, werte); kundenAufraeumen(); blattZu(); sichern(); alles(); meldung(`„${name}“ gespeichert`); return }
+  const id = neueId()
+  D.projekte.push({ id, ...werte }); kundenAufraeumen()
+  blattZu(); waehle('projektId', id); meldung(`Projekt „${name}“ angelegt`)
+}
 $('addrow').onsubmit = (e) => {
   e.preventDefault()
-  const name = $('addin').value.trim(); if (!name) return
-  const z = ziel(), k = ebene, id = neueId()
-  const doppelt = liste(k).some((x) => x.name.toLowerCase() === name.toLowerCase())
-  if (doppelt) return meldung(`„${name}“ gibt es hier schon`)
-  if (k === 'kundeId') D.kunden.push({ id, name })
-  else if (k === 'projektId') D.projekte.push({ id, kundeId: z.kundeId, name })
-  else D.unterprojekte.push({ id, projektId: z.projektId, name })
-  blattZu(); waehle(k, id); meldung(`${NAMEN[k]} „${name}“ angelegt`)
+  const name = $('addin').value.trim(), z = ziel(); if (!name || !z.projektId) return
+  if (unterprojekteVon(D, z.projektId).some((x) => x.name.toLowerCase() === name.toLowerCase())) return meldung(`„${name}“ gibt es hier schon`)
+  const id = neueId()
+  D.unterprojekte.push({ id, projektId: z.projektId, name })
+  blattZu(); waehle('unterprojektId', id); meldung(`Unterprojekt „${name}“ angelegt`)
 }
 $('veil').onclick = blattZu
 document.addEventListener('keydown', (e) => { if (e.key === 'Escape') blattZu() })
@@ -276,7 +339,7 @@ document.addEventListener('keydown', (e) => { if (e.key === 'Escape') blattZu() 
 function zeigeHeute() {
   const ul = $('log'); ul.innerHTML = ''
   const heute = tagSchluessel(Date.now())
-  const zeilen = D.eintraege.filter((e) => tagSchluessel(e.start) === heute || !e.kundeId) // offene früherer Tage bleiben sichtbar
+  const zeilen = D.eintraege.filter((e) => tagSchluessel(e.start) === heute || !e.projektId) // offene früherer Tage bleiben sichtbar
     .map((e) => ({ ...e, frueher: tagSchluessel(e.start) !== heute }))
   if (D.laufend) zeilen.push({ ...D.laufend, ende: null, lauf: true })
   zeilen.sort((a, b) => b.start - a.start)
@@ -287,7 +350,7 @@ function zeigeHeute() {
     b.querySelector('.tm').textContent = uhr(e.start) + '–' + (e.ende ? uhr(e.ende) : 'jetzt')
     const w = b.querySelector('.w')
     w.textContent = (e.frueher ? new Date(e.start).toLocaleDateString('de-DE', { weekday: 'short' }) + ' · ' : '') + bezeichnung(D, e)
-    w.classList.toggle('open', !e.kundeId)
+    w.classList.toggle('open', !e.projektId)
     b.querySelector('.d').textContent = dauer((e.ende || Date.now()) - e.start)
     const id = e.lauf ? 'laufend' : e.id
     b.setAttribute('aria-current', bearbeite === id)
@@ -352,7 +415,7 @@ function ankunft(o, quelle) {
 function verlassen(o, quelle) {
   drin.delete(o?.id)
   if (D.auto && D.laufend) {
-    const offen = !D.laufend.kundeId, ok = stopp(); sichern()
+    const offen = !D.laufend.projektId, ok = stopp(); sichern()
     meldung(ok ? `${o ? o.name + ' verlassen' : 'Verlassen'} – gestoppt${offen ? ', bitte zuordnen' : ''}` : 'Unter einer Minute – verworfen'); alles()
   } else if (quelle === 'link' && !D.auto) meldung('Automatik ist aus – nicht gestoppt')
   else zeigeOrte()
@@ -433,7 +496,7 @@ $('ladeDatei').onchange = async () => {
     const neu = JSON.parse(await f.text())
     if (!daten.gueltig(neu)) throw new Error('keine Sicherung dieser App')
     if (!confirm(`Sicherung mit ${neu.eintraege.length} Einträgen laden? Die jetzigen Daten auf diesem Gerät werden ersetzt.`)) return
-    D = { ...daten.leer(), ...neu }; bearbeite = null; drin.clear(); sichern(); alles(); meldung('Sicherung geladen')
+    D = daten.migrieren({ ...daten.leer(), ...neu }); bearbeite = null; drin.clear(); sichern(); alles(); meldung('Sicherung geladen')
   } catch (e) { meldung('Laden fehlgeschlagen: ' + e.message) }
 }
 function zeigeFuss() {
@@ -471,13 +534,13 @@ function meldung(text) {
   clearTimeout(mt); mt = setTimeout(() => t.classList.toggle('on', false), 3000)
 }
 
-/* ---------- Flüssigkeit in den Balken: Füllstand = Anteil am 8-Stunden-Tag ---------- */
+/* ---------- Flüssigkeit in den Balken (Füllstand siehe zeigeBalken) ---------- */
 function fluessig(jetzt) {
   const t = jetzt / 1000, laeuft = !!D.laufend && !ruhig
   for (const el of $$('.pick')) {
     const k = el.dataset.k, w = el.querySelector('.well'), pfad = w.querySelector('path'), bw = w.clientWidth, bh = w.clientHeight, x = fuellung[k] * bw
     if (x < 2) { pfad.setAttribute('d', ''); continue }
-    const A = laeuft ? 8 : 3, ph = t * (laeuft ? 3 : 1) + (k === 'projektId' ? 1 : k === 'unterprojektId' ? 2 : 0)
+    const A = laeuft ? 8 : 3, ph = t * (laeuft ? 3 : 1) + (k === 'unterprojektId' ? 2 : 0)
     let d = `M0 0 L${x.toFixed(1)} 0`
     for (let y = 0; y <= bh; y += 4) { const q = Math.sin((Math.PI * y) / bh); d += ` L${(x + Math.sin((y / bh) * Math.PI * 2.4 + ph) * A * q).toFixed(1)} ${y}` }
     pfad.setAttribute('d', d + ` L0 ${bh}Z`)

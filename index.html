@@ -9,7 +9,7 @@
 <meta name="apple-mobile-web-app-title" content="Zeit">
 <meta name="theme-color" content="#DFE5E0" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#22252D" media="(prefers-color-scheme: dark)">
-<meta name="description" content="Schlichte Arbeitszeiterfassung: Start/Stopp, Kunde, Projekt, Unterprojekt.">
+<meta name="description" content="Schlichte Arbeitszeiterfassung: Start/Stopp, Projekt, Unterprojekt, Stundenkontingent.">
 <title>Zeiterfassung</title>
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icons/icon.svg" type="image/svg+xml">
@@ -54,10 +54,6 @@
     </div>
     <div class="aktionen"><span class="mut" id="edauer"></span><button class="link warn" id="eloeschen">Eintrag löschen</button></div>
   </div>
-  <div class="pick up" data-k="kundeId">
-    <button class="well in"><svg aria-hidden="true"><path fill="url(#lq)"/></svg><span class="lab">Kunde <b class="pos"></b><i></i></span><span class="val"></span></button>
-    <button class="nx upS" aria-label="Nächster Kunde"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5l7 7-7 7"/></svg></button>
-  </div>
   <div class="pick up" data-k="projektId">
     <button class="well in"><svg aria-hidden="true"><path fill="url(#lq)"/></svg><span class="lab">Projekt <b class="pos"></b><i></i></span><span class="val"></span></button>
     <button class="nx upS" aria-label="Nächstes Projekt"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5l7 7-7 7"/></svg></button>
@@ -66,7 +62,12 @@
     <button class="well in"><svg aria-hidden="true"><path fill="url(#lq)"/></svg><span class="lab">Unterprojekt <b class="pos"></b><i></i></span><span class="val"></span></button>
     <button class="nx upS" aria-label="Nächstes Unterprojekt"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5l7 7-7 7"/></svg></button>
   </div>
-  <button id="newbtn" class="up">+ Kunde, Projekt oder Unterprojekt anlegen</button>
+  <div id="kont" class="in" hidden role="button" tabindex="0" aria-label="Projektdaten bearbeiten">
+    <div class="kk"><b id="kkunde"></b><span id="kzeit"></span></div>
+    <div class="kbar" aria-hidden="true"><i id="kfill"></i></div>
+    <div class="kk"><span id="kstand"></span><span id="krest"></span></div>
+  </div>
+  <button id="newbtn" class="up">Projekt anlegen oder bearbeiten</button>
   <svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs><linearGradient id="lq" x1="0" x2="1"><stop offset="0" stop-color="#FF9466" stop-opacity=".55"/><stop offset="1" stop-color="#FF5527" stop-opacity=".55"/></linearGradient></defs></svg>
 </section>
 
@@ -109,10 +110,22 @@
 
 <div id="veil"></div>
 <div id="sheet" class="up" role="dialog" aria-modal="true" aria-labelledby="shead">
-  <h2 id="shead">Neu anlegen</h2>
-  <div class="seg in" id="lvl"><button data-k="kundeId">Kunde</button><button data-k="projektId">Projekt</button><button data-k="unterprojektId">Unterprojekt</button></div>
+  <h2 id="shead">Projekte</h2>
+  <div class="seg in" id="lvl"><button data-m="neuP">Neues Projekt</button><button data-m="neuU">Unterprojekt</button><button data-m="bearbP">Bearbeiten</button></div>
   <div id="parent" class="mut"></div>
-  <form id="addrow" class="in"><input id="addin" aria-label="Name" enterkeyhint="done" autocomplete="off"><button>Anlegen</button></form>
+  <form id="pform" novalidate>
+    <label class="fl in"><span>Name</span><input id="pname" autocomplete="off" enterkeyhint="next" placeholder="z. B. Website-Relaunch"></label>
+    <label class="fl in"><span>Kunde</span><input id="pkunde" list="kundenliste" autocomplete="off" enterkeyhint="next" placeholder="optional"></label>
+    <datalist id="kundenliste"></datalist>
+    <div class="fl2">
+      <label class="fl in"><span>Leistung ab</span><input type="date" id="pvon"></label>
+      <label class="fl in"><span>bis</span><input type="date" id="pbis"></label>
+    </div>
+    <label class="fl in"><span>Stunden&shy;kontingent</span><input id="pkont" inputmode="decimal" autocomplete="off" enterkeyhint="done" placeholder="optional, z. B. 40"><em>h</em></label>
+    <div class="pfa"><button type="button" class="link warn" id="pweg">Projekt entfernen</button><button id="pok" class="go">Anlegen</button></div>
+  </form>
+  <form id="addrow" class="in"><input id="addin" aria-label="Name des Unterprojekts" placeholder="Unterprojektname …" enterkeyhint="done" autocomplete="off"><button>Anlegen</button></form>
+  <div id="verwalten" class="mut"></div>
 </div>
 <div id="hilfe" class="up" role="dialog" aria-modal="true" aria-labelledby="hhead">
   <h2 id="hhead">Automatisch per Kurzbefehl</h2>

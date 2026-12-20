@@ -1,14 +1,16 @@
 // Datenmodell und Speicherung.
 // Verschlankt aus der alten App (wschmitza/arbeitszeiterfassung): flache Listen mit Verweis auf das
 // übergeordnete Element, Einträge mit Beginn/Ende. Ohne Sätze, Taktung, Tätigkeiten, Status, Rechnungen.
+// Gearbeitet wird projektbezogen: Ein Eintrag gehört zu Projekt (+ Unterprojekt); der Kunde hängt am Projekt.
 
 const SCHLUESSEL = 'zeiterfassung.v1'
 
 /**
  * @typedef {{id:string,name:string}} Kunde
- * @typedef {{id:string,kundeId:string,name:string}} Projekt
+ * @typedef {{id:string,kundeId:string|null,name:string,von:string|null,bis:string|null,kontingent:number|null}} Projekt
+ *   von/bis: Leistungszeitraum als 'JJJJ-MM-TT' (je optional), kontingent: Stunden (optional)
  * @typedef {{id:string,projektId:string,name:string}} Unterprojekt
- * @typedef {{kundeId:string|null,projektId:string|null,unterprojektId:string|null}} Zuordnung
+ * @typedef {{projektId:string|null,unterprojektId:string|null}} Zuordnung
  * @typedef {Zuordnung & {id:string,start:number,ende:number,ort:string|null}} Eintrag   Zeiten in ms seit 1970
  * @typedef {Zuordnung & {id:string,start:number,ort:string|null,gewaehlt:number}} Laufend
  * @typedef {{id:string,name:string,lat:number,lon:number,radius:number}} Ort
@@ -22,7 +24,7 @@ export function leer() {
     /** @type {Unterprojekt[]} */ unterprojekte: [],
     /** @type {Eintrag[]} */ eintraege: [],
     /** @type {Laufend|null} */ laufend: null,
-    /** @type {Zuordnung} */ auswahl: { kundeId: null, projektId: null, unterprojektId: null },
+    /** @type {Zuordnung} */ auswahl: { projektId: null, unterprojektId: null },
     /** @type {Ort[]} */ orte: [],
     auto: true,
     zeitraum: 'w0',
@@ -34,10 +36,36 @@ export function gueltig(d) {
   return !!d && d.version === 1 && ['kunden', 'projekte', 'unterprojekte', 'eintraege', 'orte'].every((k) => Array.isArray(d[k]))
 }
 
+/**
+ * Ältere Daten (mit Kunden-Balken) auf das projektbezogene Modell bringen:
+ * Einträge, die nur einem Kunden zugeordnet waren, bekommen ein gleichnamiges Projekt dieses Kunden.
+ */
+export function migrieren(d) {
+  const ersatz = new Map()
+  const fix = (z) => {
+    if (!z) return
+    if (z.kundeId && !z.projektId) {
+      if (!ersatz.has(z.kundeId)) {
+        const k = kunde(d, z.kundeId)
+        let p = d.projekte.find((x) => x.kundeId === z.kundeId && x.name === (k?.name ?? 'Projekt'))
+        if (!p) { p = { id: neueId(), kundeId: z.kundeId, name: k?.name ?? 'Projekt' }; d.projekte.push(p) }
+        ersatz.set(z.kundeId, p.id)
+      }
+      z.projektId = ersatz.get(z.kundeId); z.unterprojektId = null
+    }
+    delete z.kundeId
+    if (!('projektId' in z)) z.projektId = null
+    if (!('unterprojektId' in z)) z.unterprojektId = null
+  }
+  d.eintraege.forEach(fix); fix(d.laufend); fix(d.auswahl)
+  for (const p of d.projekte) { p.kundeId ??= null; p.von ??= null; p.bis ??= null; p.kontingent ??= null }
+  return d
+}
+
 export function laden() {
   try {
     const d = JSON.parse(localStorage.getItem(SCHLUESSEL) || 'null')
-    if (gueltig(d)) return { ...leer(), ...d }
+    if (gueltig(d)) return migrieren({ ...leer(), ...d })
   } catch {}
   return leer()
 }
@@ -62,13 +90,38 @@ export const neueId = () => (crypto.randomUUID ? crypto.randomUUID() : Date.now(
 export const kunde = (d, id) => d.kunden.find((x) => x.id === id)
 export const projekt = (d, id) => d.projekte.find((x) => x.id === id)
 export const unterprojekt = (d, id) => d.unterprojekte.find((x) => x.id === id)
-export const projekteVon = (d, kundeId) => d.projekte.filter((x) => x.kundeId === kundeId)
 export const unterprojekteVon = (d, projektId) => d.unterprojekte.filter((x) => x.projektId === projektId)
+export const kundeVon = (d, z) => kunde(d, projekt(d, z.projektId)?.kundeId)
 
 /** [Kunde, Projekt, Unterprojekt] als Namen; leere Teile als ''. */
 export function namen(d, z) {
-  return [kunde(d, z.kundeId)?.name ?? '', projekt(d, z.projektId)?.name ?? '', unterprojekt(d, z.unterprojektId)?.name ?? '']
+  return [kundeVon(d, z)?.name ?? '', projekt(d, z.projektId)?.name ?? '', unterprojekt(d, z.unterprojektId)?.name ?? '']
 }
 export function bezeichnung(d, z) {
-  return z.kundeId ? namen(d, z).filter(Boolean).join(' · ') : 'nicht zugeordnet'
+  if (!z.projektId) return 'nicht zugeordnet'
+  const [, p, u] = namen(d, z)
+  return u ? p + ' · ' + u : p
+}
+
+/** Datum 'JJJJ-MM-TT' → Zeitpunkt (Tagesbeginn, lokale Zeit). */
+export const tagBeginn = (s) => { const [j, m, t] = s.split('-').map(Number); return +new Date(j, m - 1, t) }
+
+/**
+ * Stand des Stundenkontingents: erfasste Zeit des Projekts (alle Unterprojekte) im Leistungszeitraum,
+ * ohne Zeitraum über alle Einträge. Der laufende Eintrag zählt mit.
+ */
+export function kontingentStand(d, p, jetzt = Date.now()) {
+  const ab = p.von ? tagBeginn(p.von) : -Infinity
+  const bis = p.bis ? tagBeginn(p.bis) + 864e5 : Infinity // bis einschließlich dieses Tages
+  let ms = 0
+  for (const e of d.eintraege) if (e.projektId === p.id && e.start >= ab && e.start < bis) ms += e.ende - e.start
+  const l = d.laufend
+  if (l && l.projektId === p.id && l.start < bis && jetzt > ab) ms += Math.min(jetzt, bis) - Math.max(l.start, ab)
+  const soll = p.kontingent ? p.kontingent * 3600e3 : null
+  return {
+    ms, soll,
+    rest: soll === null ? null : soll - ms,
+    anteil: soll ? ms / soll : null,
+    phase: jetzt < ab ? 'vor' : jetzt >= bis ? 'nach' : 'in',
+  }
 }

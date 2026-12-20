@@ -1,6 +1,6 @@
 # Projektkontext für Claude
 
-- Zweck: ganz einfache private Arbeitszeiterfassung (Start/Stopp, Kunde → Projekt → Unterprojekt, Auto-Start/-Stopp an Orten,
+- Zweck: ganz einfache private Arbeitszeiterfassung (Start/Stopp, Projekt → Unterprojekt, Kunde/Leistungszeitraum/Kontingent am Projekt, Auto-Start/-Stopp an Orten,
   Export PDF/MD/CSV). Ausdrücklich **ohne** Abrechnung und ohne Zusatzfunktionen – ein früherer Versuch
   (`wschmitza/arbeitszeiterfassung`) war genau daran zu umfangreich.
 - Zielgerät: iPhone 12/13 mini (375 pt) und größer; Safari.

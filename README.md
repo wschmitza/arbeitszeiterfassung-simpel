@@ -1,9 +1,10 @@
 # Arbeitszeiterfassung – simpel
 
-Schlichte private Zeiterfassung fürs iPhone: ein großer Start/Stopp-Knopf, darunter Kunde → Projekt → Unterprojekt.
+Schlichte private Zeiterfassung fürs iPhone: ein großer Start/Stopp-Knopf, darunter Projekt → Unterprojekt.
+Je Projekt optional Kunde, Leistungszeitraum und Stundenkontingent mit Restanzeige.
 Gemerkte Orte (z. B. das Büro) starten die Zeit bei Ankunft und stoppen sie beim Verlassen. Keine Abrechnung.
 
-**App:** https://wschmitza.github.io/arbeitszeiterfassung-simpel/ (sobald GitHub Pages eingeschaltet ist, siehe unten)
+**App:** https://wschmitza.github.io/arbeitszeiterfassung-simpel/
 
 ## Bedienung
 
@@ -11,10 +12,11 @@ Gemerkte Orte (z. B. das Büro) starten die Zeit bei Ankunft und stoppen sie bei
 |---|---|
 | Start/Stopp | Zifferblatt antippen. Der Zeiger macht eine Runde pro Stunde. |
 | Zuordnen | Pfeil oder Balken antippen blättert weiter, Wischen vor/zurück. |
-| Anlegen, umbenennen, entfernen | Knopf „+ Kunde, Projekt oder Unterprojekt anlegen“. Entfernen geht nur, solange keine Zeiten daran hängen. |
+| Anlegen, bearbeiten, entfernen | Knopf „Projekt anlegen oder bearbeiten“: neues Projekt (Name, Kunde, Leistungszeitraum, Kontingent), Unterprojekt, gewähltes Projekt bearbeiten. Entfernen geht nur, solange keine Zeiten daran hängen. |
+| Kontingent | Feld unter den Balken: erfasst / Kontingent, Rest, Balken (ab 80 % orange Schrift, darüber gestreift). Antippen öffnet das Bearbeiten. Gezählt wird das ganze Projekt samt Unterprojekten im Leistungszeitraum. |
 | Eintrag ändern | Unter „Heute“ antippen: Zuordnung, Beginn/Ende, löschen. Offene Einträge früherer Tage stehen dort, bis sie zugeordnet sind. |
 | Vergessen zu starten | „+ Zeit nachtragen“, dann Zeiten einstellen. Überschneidungen werden angezeigt. |
-| Auswertung | Woche/Monat als PDF, Markdown oder CSV; auf dem iPhone über das Teilen-Menü (Dateien, Mail …). |
+| Auswertung | Woche/Monat als PDF, Markdown oder CSV, mit Stand der Kontingente; auf dem iPhone über das Teilen-Menü (Dateien, Mail …). |
 | Sicherung | Am Seitenende als JSON-Datei speichern bzw. laden. Wird nach 14 Tagen ohne Sicherung orange. |
 | Hell/Dunkel | Folgt dem iPhone; der runde Knopf am Seitenende legt es fest. |
 
@@ -23,7 +25,7 @@ Gemerkte Orte (z. B. das Büro) starten die Zeit bei Ankunft und stoppen sie bei
 - **App geöffnet:** Erkennt Ankunft/Verlassen an gemerkten Orten selbst (Stecknadel-Knopf am Ort antippen).
 - **App geschlossen:** iOS-Kurzbefehle übernehmen. Beim gemerkten Ort auf das Blitz-Symbol tippen: dort stehen die
   Schritte und die beiden Links (`?aktion=start&ort=…`, `?aktion=stopp&ort=…`).
-- Automatisch gestartete Zeit hat zunächst keine Zuordnung („Kunde noch offen“).
+- Automatisch gestartete Zeit hat zunächst keine Zuordnung („Projekt noch offen“).
 
 **Wichtig:** Kurzbefehle öffnen Links in **Safari**. Eine auf dem Home-Bildschirm abgelegte Web-App hat auf dem
 iPhone eigene, getrennte Daten. Wer die Automatik nutzt, verwendet die App daher in Safari (z. B. als Lesezeichen
@@ -32,8 +34,10 @@ oder angepinnter Tab). Ohne Automatik ist das Home-Bildschirm-Symbol die schöne
 ## Daten
 
 - Nur auf dem Gerät (localStorage), nichts verlässt das iPhone. Regelmäßig „Sicherung speichern“ nutzen.
-- Modell (verschlankt aus `wschmitza/arbeitszeiterfassung`): `kunden`, `projekte` (→ `kundeId`),
-  `unterprojekte` (→ `projektId`), `eintraege` (Beginn/Ende in ms, Zuordnung darf leer sein), `orte`, `laufend`.
+- Modell (verschlankt aus `wschmitza/arbeitszeiterfassung`): `projekte` (→ `kundeId` optional, `von`/`bis` Leistungszeitraum,
+  `kontingent` in Stunden), `kunden` (nur Namen, am Projekt angegeben), `unterprojekte` (→ `projektId`), `eintraege` (Beginn/Ende in ms, Zuordnung darf leer sein), `orte`, `laufend`.
+- Einträge hängen an `projektId`/`unterprojektId`; der Kunde ergibt sich aus dem Projekt. Ältere Daten mit
+  reiner Kundenzuordnung werden beim Laden auf ein gleichnamiges Projekt umgestellt (`migrieren` in `js/daten.js`).
 
 ## Regeln im Ablauf
 
