@@ -33,8 +33,6 @@ h2{margin:0;font-size:15px;font-weight:600}
 #tstate{display:flex;align-items:center;gap:7px;margin-top:4px;padding:6px 14px;border-radius:999px;font-size:14px;font-weight:600}
 #tstate svg{width:14px;height:14px}
 #dial.run #tstate{background:linear-gradient(90deg,var(--acc),var(--acc2));color:#fff;box-shadow:none}
-#glow{opacity:0;transition:opacity .6s}
-#dial.run #glow{opacity:1}
 #tsub{max-width:190px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #tsub.open{color:var(--acc);font-weight:600}
 
