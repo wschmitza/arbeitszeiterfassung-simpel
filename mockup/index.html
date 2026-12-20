@@ -1,0 +1,347 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Zeiterfassung – Mockup</title>
+<meta name="claude:search" content="Mockup einer schlichten Arbeitszeiterfassung im Stil Liquid Neumorphism: großer Start-Stopp-Knopf als Zifferblatt, darunter Auswahl von Kunde, Projekt und Unterprojekt, dazu gespeicherte Orte, an denen der Timer automatisch startet.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;
+--bg:light-dark(#DFE5E0,#22252D);--ink:light-dark(#1E2722,#DDE1E8);--mut:light-dark(#6F7C72,#8A919C);
+--dk:light-dark(rgba(150,165,154,.75),rgba(6,7,10,.85));--hl:light-dark(rgba(255,255,255,.95),rgba(255,255,255,.06));
+--well:light-dark(#D3DAD5,#1C1F26);--chip:light-dark(#C6CFC8,#2E323C);--line:light-dark(#9AA69D,#474D59);
+--acc:#FF6A3D;--acc2:#FF9466}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.4 Geist,system-ui,-apple-system,sans-serif;overflow-x:clip}
+main{max-width:460px;margin:0 auto;padding:24px 18px 40px;display:grid;gap:24px}
+button,input{font:inherit;color:inherit;border:0;background:var(--bg)}
+button{cursor:pointer}
+button:focus-visible,[tabindex]:focus-visible,input:focus-visible{outline:2px solid var(--acc);outline-offset:3px}
+.up{background:var(--bg);box-shadow:10px 10px 22px var(--dk),-10px -10px 22px var(--hl)}
+.upS{box-shadow:5px 5px 11px var(--dk),-5px -5px 11px var(--hl)}
+.in{background:var(--well);box-shadow:inset 6px 6px 12px var(--dk),inset -6px -6px 12px var(--hl)}
+.mut{color:var(--mut);font-size:13px}
+h2{margin:0;font-size:15px;font-weight:600}
+
+/* Kopf */
+#head{display:flex;justify-content:space-between;align-items:center;padding:0 6px}
+#date{font-size:15px;font-weight:600}
+#sum{padding:6px 14px;border-radius:999px;font-size:13px;font-weight:600;font-variant-numeric:tabular-nums}
+
+/* Zifferblatt = Start/Stopp */
+#dialwrap{display:grid;place-items:center;padding:6px 0 4px}
+#dial{width:min(330px,86vw);aspect-ratio:1;border-radius:50%;position:relative;display:grid;place-items:center;padding:0}
+#dial>svg{position:absolute;inset:0;width:100%;height:100%}
+#dial .c{position:relative;text-align:center;display:grid;gap:2px;justify-items:center}
+#tnum{font-size:clamp(38px,12vw,52px);font-weight:600;letter-spacing:-.02em;font-variant-numeric:tabular-nums;line-height:1}
+#tstate{display:flex;align-items:center;gap:8px;margin-top:10px;padding:8px 16px;border-radius:999px;font-size:14px;font-weight:600}
+#tstate svg{width:14px;height:14px}
+#dial.run #tstate{background:linear-gradient(90deg,var(--acc),var(--acc2));color:#fff;box-shadow:none}
+#glow{opacity:0;transition:opacity .6s}
+#dial.run #glow{opacity:1}
+#tsub{max-width:200px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+
+/* Auswahlbalken */
+.pick{border-radius:999px;padding:12px;display:flex;align-items:center;gap:14px}
+.well{flex:1;height:70px;border-radius:999px;position:relative;overflow:hidden;text-align:start;padding:0 24px;display:flex;flex-direction:column;justify-content:center}
+.well svg{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+.well .lab,.well .val{position:relative}
+.well .lab{font-size:12px;color:var(--mut);display:flex;gap:8px}
+.well .lab i{font-style:normal;font-variant-numeric:tabular-nums}
+.well .val{font-size:20px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.well .val.empty{color:var(--mut);font-weight:500}
+.well.off{opacity:.45;pointer-events:none}
+.plus{width:70px;height:70px;border-radius:50%;font-size:26px;flex:none}
+.plus:disabled{opacity:.4;cursor:default}
+
+/* Orte */
+#geo{border-radius:44px;padding:22px;display:grid;gap:16px}
+#geo .row{display:flex;align-items:center;gap:16px}
+#geo .row .t{flex:1}
+#pin{width:70px;height:70px;border-radius:50%;display:grid;place-items:center;flex:none}
+#pin svg{width:28px;height:28px}
+#pin.busy svg{animation:pulse 1s infinite}
+@keyframes pulse{50%{opacity:.35}}
+#places{display:grid;gap:10px;margin:0;padding:0;list-style:none}
+#places li{border-radius:999px;padding:10px 10px 10px 20px;display:flex;align-items:center;gap:10px}
+#places li .t{flex:1}
+#places li b{font-weight:600;display:block}
+#places li.here{outline:2px solid var(--acc);outline-offset:-2px}
+.mini{width:40px;height:40px;border-radius:50%;display:grid;place-items:center;flex:none}
+.mini svg{width:16px;height:16px}
+.autorow{display:flex;align-items:center;gap:14px}
+.autorow .t{flex:1}
+.sw{width:84px;height:46px;border-radius:999px;position:relative;padding:0;flex:none}
+.sw i{position:absolute;inset:0;border-radius:999px;background:linear-gradient(90deg,var(--acc),var(--acc2));opacity:0;transition:opacity .3s}
+.sw u{position:absolute;top:5px;left:5px;width:36px;height:36px;border-radius:50%;background:var(--bg);box-shadow:3px 3px 8px var(--dk);transition:left .45s cubic-bezier(.5,1.6,.4,1)}
+.sw[aria-checked=true] i{opacity:1}.sw[aria-checked=true] u{left:calc(100% - 41px)}
+.demo{justify-self:start;background:none;color:var(--mut);font-size:13px;text-decoration:underline;padding:0}
+
+/* Heute */
+#today{border-radius:44px;padding:22px;display:grid;gap:12px}
+#log{margin:0;padding:0;list-style:none;display:grid;gap:8px}
+#log li{display:flex;gap:12px;align-items:baseline;font-size:14px}
+#log li .tm{font-variant-numeric:tabular-nums;color:var(--mut);flex:none;width:94px}
+#log li .w{flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#log li .d{font-variant-numeric:tabular-nums;font-weight:600}
+
+/* Auswahlblatt */
+#veil{position:fixed;inset:0;background:rgba(0,0,0,.25);opacity:0;pointer-events:none;transition:opacity .3s;z-index:5}
+#sheet{position:fixed;left:50%;bottom:0;width:min(460px,100%);transform:translate(-50%,105%);transition:transform .4s cubic-bezier(.3,1.2,.4,1),visibility .4s;visibility:hidden;border-radius:40px 40px 0 0;padding:22px 18px 28px;z-index:6;display:grid;gap:14px;max-height:80vh;overflow:auto}
+body.sheet #veil{opacity:1;pointer-events:auto}body.sheet #sheet{transform:translate(-50%,0);visibility:visible}
+#opts{display:grid;gap:10px}
+.opt{border-radius:999px;padding:14px 20px;text-align:start;font-weight:600;display:flex;justify-content:space-between;align-items:center}
+.opt[aria-selected=true]::after{content:"";width:12px;height:12px;border-radius:50%;background:var(--acc)}
+.opt.none{font-weight:500;color:var(--mut)}
+#addrow{display:flex;gap:10px;border-radius:999px;padding:8px}
+#addrow input{flex:1;background:transparent;padding:0 14px;outline:none}
+#addrow button{border-radius:999px;padding:10px 18px;font-weight:600;background:linear-gradient(90deg,var(--acc),var(--acc2));color:#fff}
+
+/* Meldung */
+#toast{position:fixed;left:50%;top:18px;transform:translate(-50%,-150%);visibility:hidden;transition:transform .4s cubic-bezier(.3,1.3,.4,1),visibility .4s;border-radius:999px;padding:12px 20px;font-size:14px;font-weight:600;z-index:7;max-width:92vw}
+#toast.on{transform:translate(-50%,0);visibility:visible}
+footer{text-align:center}
+@media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+</style>
+</head>
+<body>
+<main>
+<header id="head">
+  <div><div id="date">–</div><div class="mut" id="kw">–</div></div>
+  <div id="sum" class="in" title="Heute erfasst">0:00 h</div>
+</header>
+
+<section id="dialwrap" aria-label="Zeiterfassung">
+  <button id="dial" class="up" aria-label="Zeiterfassung starten">
+    <svg viewBox="0 0 200 200" aria-hidden="true">
+      <defs><radialGradient id="gl"><stop offset=".55" stop-color="#FF6A3D" stop-opacity="0"/><stop offset=".9" stop-color="#FF6A3D" stop-opacity=".16"/><stop offset="1" stop-color="#FF6A3D" stop-opacity="0"/></radialGradient></defs>
+      <circle id="glow" cx="100" cy="100" r="96" fill="url(#gl)"/>
+      <circle cx="100" cy="100" r="80" fill="none" stroke="var(--line)" stroke-opacity=".3" stroke-width="2"/>
+      <circle id="arc" cx="100" cy="100" r="80" fill="none" stroke="var(--acc)" stroke-width="3" stroke-linecap="round" pathLength="100" stroke-dasharray="0 100" transform="rotate(-90 100 100)"/>
+      <g id="ticks" stroke="var(--ink)" stroke-linecap="round"></g>
+      <g id="hand"><circle cx="100" cy="20" r="6" fill="var(--acc)"/></g>
+    </svg>
+    <div class="c">
+      <div id="tnum">0:00:00</div>
+      <div class="mut" id="tsub">bereit</div>
+      <div id="tstate" class="upS"></div>
+    </div>
+  </button>
+</section>
+
+<section aria-label="Zuordnung" style="display:grid;gap:18px">
+  <div class="pick up" data-k="c">
+    <button class="well in" aria-haspopup="dialog"><svg aria-hidden="true"><path fill="url(#lq)"/></svg><span class="lab">Kunde <i></i></span><span class="val"></span></button>
+    <button class="plus upS" aria-label="Kunden anlegen">+</button>
+  </div>
+  <div class="pick up" data-k="p">
+    <button class="well in" aria-haspopup="dialog"><svg aria-hidden="true"><path fill="url(#lq)"/></svg><span class="lab">Projekt <i></i></span><span class="val"></span></button>
+    <button class="plus upS" aria-label="Projekt anlegen">+</button>
+  </div>
+  <div class="pick up" data-k="s">
+    <button class="well in" aria-haspopup="dialog"><svg aria-hidden="true"><path fill="url(#lq)"/></svg><span class="lab">Unterprojekt <i></i></span><span class="val"></span></button>
+    <button class="plus upS" aria-label="Unterprojekt anlegen">+</button>
+  </div>
+  <svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs><linearGradient id="lq" x1="0" x2="1"><stop offset="0" stop-color="#FF9466" stop-opacity=".55"/><stop offset="1" stop-color="#FF5527" stop-opacity=".55"/></linearGradient></defs></svg>
+</section>
+
+<section id="geo" class="up" aria-label="Orte">
+  <div class="row">
+    <div class="t"><h2>Orte</h2><span class="mut" id="geohint">Am Ort antippen, um ihn zu merken</span></div>
+    <button id="pin" class="up" aria-label="Aktuellen Ort speichern"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21s7-6.2 7-12a7 7 0 0 0-14 0c0 5.8 7 12 7 12z"/><circle cx="12" cy="9" r="2.6" fill="var(--acc)" stroke="none"/></svg></button>
+  </div>
+  <ul id="places"></ul>
+  <div class="autorow">
+    <div class="t"><h2>Automatisch starten</h2><span class="mut">bei Ankunft an einem gemerkten Ort</span></div>
+    <button id="auto" class="sw in" role="switch" aria-checked="true" aria-label="Automatisch starten"><i></i><u></u></button>
+  </div>
+  <button class="demo" id="sim">Vorschau: Ankunft am ersten Ort simulieren</button>
+</section>
+
+<section id="today" class="up" aria-label="Heute">
+  <h2>Heute</h2>
+  <ul id="log"></ul>
+</section>
+<footer class="mut">Mockup · Daten bleiben nur in diesem Browser · <a href="#" id="reset" style="color:inherit">zurücksetzen</a></footer>
+</main>
+
+<div id="veil"></div>
+<div id="sheet" class="up" role="dialog" aria-modal="true" aria-labelledby="shead">
+  <h2 id="shead">Kunde wählen</h2>
+  <div id="opts"></div>
+  <form id="addrow" class="in"><input id="addin" placeholder="Neu anlegen …" aria-label="Name"><button>Anlegen</button></form>
+</div>
+<div id="toast" class="up" role="status"></div>
+
+<script>
+{
+const $=id=>document.getElementById(id),$$=s=>[...document.querySelectorAll(s)];
+const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
+const pad=n=>String(n).padStart(2,'0');
+const uid=()=>Math.random().toString(36).slice(2,9);
+const dayKey=d=>d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());
+const hm=ms=>{const m=Math.round(ms/60000);return Math.floor(m/60)+':'+pad(m%60)};
+const clock=t=>{const d=new Date(t);return pad(d.getHours())+':'+pad(d.getMinutes())};
+const KEY='zeit.mockup';
+
+/* Beispieldaten */
+function seed(){
+  const now=Date.now(),h=3600e3,a=uid(),b=uid(),c=uid(),p1=uid(),p2=uid(),p3=uid(),s1=uid(),s2=uid(),s3=uid();
+  return{
+    clients:[
+      {id:a,name:'Müller GmbH',projects:[{id:p1,name:'Website-Relaunch',subs:[{id:s1,name:'Konzept'},{id:s2,name:'Texte'}]},{id:p2,name:'Newsletter',subs:[]}]},
+      {id:b,name:'Praxis Dr. Weber',projects:[{id:p3,name:'Buchhaltung',subs:[{id:s3,name:'Belege'}]}]},
+      {id:c,name:'Eigene Verwaltung',projects:[]}],
+    sel:{c:a,p:p1,s:s1},run:null,auto:true,places:[],
+    entries:[{t0:now-3.4*h,t1:now-2.2*h,c:a,p:p1,s:s1},{t0:now-2*h,t1:now-1.25*h,c:b,p:p3,s:s3}].filter(e=>dayKey(new Date(e.t0))===dayKey(new Date()))
+  }}
+let Z;try{Z=JSON.parse(localStorage.getItem(KEY))}catch(e){}
+if(!Z||!Z.clients)Z=seed();
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(Z))}catch(e){}};
+
+/* Nachschlagen */
+const cli=id=>Z.clients.find(x=>x.id===id);
+const prj=(c,id)=>cli(c)?.projects.find(x=>x.id===id);
+const sub=(c,p,id)=>prj(c,p)?.subs.find(x=>x.id===id);
+const label=e=>[cli(e.c)?.name||'ohne Kunde',prj(e.c,e.p)?.name,sub(e.c,e.p,e.s)?.name].filter(Boolean).join(' · ');
+const todays=()=>{const k=dayKey(new Date());return Z.entries.filter(e=>dayKey(new Date(e.t0))===k)};
+function todayMs(match){let ms=0;const k=dayKey(new Date());
+  for(const e of todays())if(!match||match(e))ms+=e.t1-e.t0;
+  if(Z.run&&(!match||match(Z.run)))ms+=Date.now()-Math.max(Z.run.t0,new Date(k).setHours(0,0,0,0));
+  return ms}
+
+/* Start / Stopp */
+function stop(){if(!Z.run)return;Z.entries.push({...Z.run,t1:Date.now()});Z.run=null}
+function start(via){Z.run={t0:Date.now(),c:Z.sel.c,p:Z.sel.p,s:Z.sel.s,via:via||null}}
+function toggle(){if(Z.run)stop();else start();save();renderAll()}
+// Wechsel der Auswahl während der Aufnahme: alter Eintrag endet, neuer beginnt
+function reselect(){if(Z.run&&(Z.run.c!==Z.sel.c||Z.run.p!==Z.sel.p||Z.run.s!==Z.sel.s)){stop();start();toast('Gewechselt zu '+label(Z.sel))}}
+
+/* Zifferblatt */
+const ticks=$('ticks');for(let i=0;i<12;i++){const a=i/12*Math.PI*2,big=i%3===0,r1=big?84:88,r2=94,
+  l=document.createElementNS('http://www.w3.org/2000/svg','line');
+  l.setAttribute('x1',100+Math.sin(a)*r1);l.setAttribute('y1',100-Math.cos(a)*r1);l.setAttribute('x2',100+Math.sin(a)*r2);l.setAttribute('y2',100-Math.cos(a)*r2);
+  l.setAttribute('stroke-width',big?2.2:1.2);l.setAttribute('opacity',big?1:.5);ticks.appendChild(l)}
+const ICON={play:'<svg viewBox="0 0 24 24"><path d="M7 4.5v15l12-7.5z" fill="currentColor"/></svg>',stop:'<svg viewBox="0 0 24 24"><rect x="5.5" y="5.5" width="13" height="13" rx="2.5" fill="currentColor"/></svg>',
+  del:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg>'};
+function renderDial(){
+  const run=!!Z.run,e=run?Date.now()-Z.run.t0:0,s=Math.floor(e/1000);
+  $('tnum').textContent=Math.floor(s/3600)+':'+pad(Math.floor(s/60)%60)+':'+pad(s%60);
+  $('dial').classList.toggle('run',run);
+  // eine Runde = eine Stunde, im Uhrzeigersinn; der Bogen zeigt die laufende Stunde
+  const f=(e/3600e3)%1;
+  $('hand').setAttribute('transform','rotate('+(f*360)+' 100 100)');
+  $('arc').setAttribute('stroke-dasharray',run?(f*100).toFixed(2)+' 100':'0 100');
+  $('tsub').textContent=run?'seit '+clock(Z.run.t0)+(Z.run.via?' · '+Z.run.via:''):'bereit';
+  $('tstate').innerHTML=(run?ICON.stop+'Stopp':ICON.play+'Start');
+  $('dial').setAttribute('aria-label',run?'Zeiterfassung stoppen, läuft seit '+clock(Z.run.t0):'Zeiterfassung starten');
+}
+
+/* Balken */
+const KS={c:'Kunde',p:'Projekt',s:'Unterprojekt'};
+function list(k){if(k==='c')return Z.clients;if(k==='p')return cli(Z.sel.c)?.projects||[];return prj(Z.sel.c,Z.sel.p)?.subs||[]}
+function curName(k){return k==='c'?cli(Z.sel.c)?.name:k==='p'?prj(Z.sel.c,Z.sel.p)?.name:sub(Z.sel.c,Z.sel.p,Z.sel.s)?.name}
+const share={c:0,p:0,s:0};
+function renderPicks(){
+  for(const el of $$('.pick')){const k=el.dataset.k,w=el.querySelector('.well'),v=el.querySelector('.val'),n=curName(k);
+    const parentOk=k==='c'||(k==='p'?!!Z.sel.c:!!Z.sel.p);
+    w.classList.toggle('off',!parentOk);el.querySelector('.plus').disabled=!parentOk;
+    v.textContent=n||(parentOk?(list(k).length?'– wählen –':'– keins –'):'zuerst '+(k==='p'?'Kunde':'Projekt'));v.classList.toggle('empty',!n);
+    const ms=n?todayMs(e=>e.c===Z.sel.c&&(k==='c'||e.p===Z.sel.p)&&(k!=='s'||e.s===Z.sel.s)):0;
+    el.querySelector('.lab i').textContent=ms>=60000?'· '+hm(ms)+' h heute':'';
+    share[k]=Math.min(1,ms/(8*3600e3));
+    w.setAttribute('aria-label',KS[k]+': '+(n||'keine Auswahl'))}
+}
+
+/* Auswahlblatt */
+let sheetK=null;
+function openSheet(k,add){sheetK=k;$('shead').textContent=KS[k]+(add?' anlegen':' wählen');
+  const o=$('opts');o.innerHTML='';
+  if(!add){
+    if(k!=='c'){const b=document.createElement('button');b.className='opt none upS';b.textContent='– keins –';b.setAttribute('aria-selected',!Z.sel[k]);b.onclick=()=>choose(k,null);o.appendChild(b)}
+    for(const x of list(k)){const b=document.createElement('button');b.className='opt upS';b.textContent=x.name;b.setAttribute('aria-selected',Z.sel[k]===x.id);b.onclick=()=>choose(k,x.id);o.appendChild(b)}}
+  $('addin').value='';$('addin').placeholder=KS[k]+' neu anlegen …';
+  document.body.classList.add('sheet');setTimeout(()=>(add?$('addin'):o.querySelector('[aria-selected=true]')||$('addin')).focus(),50)}
+function closeSheet(){document.body.classList.remove('sheet');sheetK=null}
+function choose(k,id){
+  if(Z.sel[k]!==id){Z.sel[k]=id;if(k==='c'){Z.sel.p=null;Z.sel.s=null;const ps=list('p');if(ps.length===1)Z.sel.p=ps[0].id}if(k==='p')Z.sel.s=null}
+  reselect();save();closeSheet();renderAll()}
+$('addrow').onsubmit=e=>{e.preventDefault();const name=$('addin').value.trim();if(!name||!sheetK)return;
+  const x={id:uid(),name};if(sheetK==='c')Z.clients.push({...x,projects:[]});else if(sheetK==='p')cli(Z.sel.c).projects.push({...x,subs:[]});else prj(Z.sel.c,Z.sel.p).subs.push(x);
+  choose(sheetK,x.id)};
+$('veil').onclick=closeSheet;document.addEventListener('keydown',e=>{if(e.key==='Escape')closeSheet()});
+for(const el of $$('.pick')){const k=el.dataset.k;el.querySelector('.well').onclick=()=>openSheet(k,false);el.querySelector('.plus').onclick=()=>openSheet(k,true)}
+
+/* Orte */
+const dist=(a,b)=>{const R=6371e3,r=Math.PI/180,dl=(b.lat-a.lat)*r,dn=(b.lon-a.lon)*r,x=Math.sin(dl/2)**2+Math.cos(a.lat*r)*Math.cos(b.lat*r)*Math.sin(dn/2)**2;return 2*R*Math.asin(Math.sqrt(x))};
+let here=null,inside=new Set();
+function where(){return new Promise(res=>{
+  if(!navigator.geolocation)return res(null);
+  navigator.geolocation.getCurrentPosition(p=>res({lat:p.coords.latitude,lon:p.coords.longitude,acc:p.coords.accuracy}),()=>res(null),{enableHighAccuracy:true,timeout:8000,maximumAge:30000})})}
+$('pin').onclick=async()=>{
+  $('pin').classList.add('busy');$('geohint').textContent='Standort wird ermittelt …';
+  let p=await where(),demo=false;
+  if(!p){demo=true;p={lat:50.9375+Math.random()*.01,lon:6.9603+Math.random()*.01,acc:20}}
+  $('pin').classList.remove('busy');
+  const auto=Z.places.length?'Ort '+(Z.places.length+1):'Büro';
+  const name=(prompt('Name für diesen Ort'+(demo?' (Demo-Standort, echter Standort war nicht verfügbar)':''),auto)??'').trim();
+  if(name){Z.places.push({id:uid(),name,lat:p.lat,lon:p.lon,r:100});save();toast('„'+name+'“ gemerkt');watch()}
+  renderPlaces()};
+function renderPlaces(){
+  const ul=$('places');ul.innerHTML='';
+  for(const pl of Z.places){const li=document.createElement('li');li.className='in'+(inside.has(pl.id)?' here':'');
+    li.innerHTML='<div class="t"><b></b><span class="mut"></span></div><button class="mini upS" aria-label="Ort löschen">'+ICON.del+'</button>';
+    li.querySelector('b').textContent=pl.name;
+    li.querySelector('.mut').textContent='Umkreis '+pl.r+' m · '+pl.lat.toFixed(4)+', '+pl.lon.toFixed(4)+(inside.has(pl.id)?' · du bist hier':'');
+    li.querySelector('button').onclick=()=>{if(confirm('„'+pl.name+'“ löschen?')){Z.places=Z.places.filter(x=>x!==pl);save();renderPlaces()}};
+    ul.appendChild(li)}
+  $('geohint').textContent=Z.places.length?'Weitere Orte: am Ort antippen':'Am Ort antippen, um ihn zu merken';
+  $('sim').hidden=!Z.places.length;
+  $('auto').setAttribute('aria-checked',Z.auto)}
+function arrive(pl){inside.add(pl.id);if(Z.auto&&!Z.run){start(pl.name);save();toast('Angekommen: '+pl.name+' – Zeit läuft');renderAll()}else renderPlaces()}
+let wid=null;
+function watch(){if(wid!==null||!Z.places.length||!navigator.geolocation)return;
+  wid=navigator.geolocation.watchPosition(p=>{here={lat:p.coords.latitude,lon:p.coords.longitude};
+    for(const pl of Z.places){const d=dist(here,pl);if(d<=pl.r&&!inside.has(pl.id))arrive(pl);else if(d>pl.r*1.5&&inside.has(pl.id)){inside.delete(pl.id);renderPlaces()}}},()=>{},{enableHighAccuracy:true,maximumAge:60000})}
+$('auto').onclick=()=>{Z.auto=!Z.auto;save();renderPlaces()};
+$('sim').onclick=()=>{const pl=Z.places[0];if(!pl)return;if(Z.run){toast('Läuft bereits – erst stoppen');return}inside.delete(pl.id);arrive(pl)};
+
+/* Heute */
+function renderLog(){
+  const ul=$('log');ul.innerHTML='';const rows=[...todays()];if(Z.run)rows.push({...Z.run,t1:null});
+  rows.sort((a,b)=>b.t0-a.t0);
+  if(!rows.length){ul.innerHTML='<li class="mut">Noch nichts erfasst.</li>';return}
+  for(const e of rows){const li=document.createElement('li');
+    li.innerHTML='<span class="tm"></span><span class="w"></span><span class="d"></span>';
+    li.querySelector('.tm').textContent=clock(e.t0)+'–'+(e.t1?clock(e.t1):'jetzt');
+    li.querySelector('.w').textContent=label(e);li.querySelector('.d').textContent=hm((e.t1||Date.now())-e.t0);
+    ul.appendChild(li)}}
+function renderHead(){const d=new Date();
+  $('date').textContent=d.toLocaleDateString('de-DE',{weekday:'long',day:'numeric',month:'long'});
+  const t=new Date(Date.UTC(d.getFullYear(),d.getMonth(),d.getDate()));t.setUTCDate(t.getUTCDate()+4-(t.getUTCDay()||7));
+  $('kw').textContent='KW '+Math.ceil(((t-Date.UTC(t.getUTCFullYear(),0,1))/864e5+1)/7);
+  $('sum').textContent='Heute '+hm(todayMs())+' h'}
+
+/* Meldung */
+let tt;function toast(m){$('toast').textContent=m;$('toast').classList.add('on');clearTimeout(tt);tt=setTimeout(()=>$('toast').classList.remove('on'),2600)}
+
+/* Flüssigkeit in den Balken: Füllstand = Anteil am 8-Stunden-Tag */
+function liquid(now){
+  const t=now/1000,run=!!Z.run&&!reduce;
+  for(const el of $$('.pick')){const k=el.dataset.k,w=el.querySelector('.well'),path=w.querySelector('path'),bw=w.clientWidth,bh=w.clientHeight,x=share[k]*bw;
+    if(x<2){path.setAttribute('d','');continue}
+    const A=run?8:3,ph=t*(run?3:1)+(k==='p'?1:k==='s'?2:0);let d='M0 0 L'+x.toFixed(1)+' 0';
+    for(let y=0;y<=bh;y+=4){const q=Math.sin(Math.PI*y/bh);d+=' L'+(x+Math.sin(y/bh*Math.PI*2.4+ph)*A*q).toFixed(1)+' '+y}
+    path.setAttribute('d',d+' L0 '+bh+'Z')}}
+
+$('dial').onclick=toggle;
+$('reset').onclick=e=>{e.preventDefault();if(confirm('Mockup-Daten zurücksetzen?')){Z=seed();save();inside.clear();renderAll()}};
+function renderAll(){renderHead();renderDial();renderPicks();renderPlaces();renderLog()}
+let last=0;function loop(now){liquid(now);if(now-last>500){last=now;renderDial();if(Z.run){renderHead();renderPicks();renderLog()}}requestAnimationFrame(loop)}
+renderAll();watch();requestAnimationFrame(loop);
+}
+</script>
+</body>
+</html>
