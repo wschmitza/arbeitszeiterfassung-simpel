@@ -106,6 +106,8 @@ body.editing .pick{outline:2px solid var(--acc);outline-offset:-2px}
 .seg button{border-radius:18px;padding:10px 6px;font-size:14px;font-weight:500;background:transparent}
 .seg button[aria-pressed=true]{background:var(--bg);box-shadow:4px 4px 9px var(--dk),-4px -4px 9px var(--hl);font-weight:600}
 #xsum{font-size:14px}
+.seg .lz{grid-column:1/-1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;padding-inline:14px}
+.seg .lz:disabled{opacity:.45;cursor:default}
 .xbtns{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
 .xbtns button{border-radius:999px;height:56px;font-weight:600;display:flex;align-items:center;justify-content:center;gap:6px}
 .xbtns button:first-child{background:linear-gradient(90deg,var(--acc),var(--acc2));color:#fff;box-shadow:5px 5px 11px var(--dk),-5px -5px 11px var(--hl)}

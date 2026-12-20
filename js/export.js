@@ -1,6 +1,6 @@
 // Auswertung: Zeiträume, CSV, Markdown, PDF (jsPDF, wird erst beim ersten PDF geladen).
-import { bezeichnung, namen, projekt, kunde, kontingentStand } from './daten.js'
-import { datum, dauer, dezimal, uhr, kw, tagSchluessel } from './format.js'
+import { bezeichnung, namen, projekt, kunde, kontingentStand, tagBeginn } from './daten.js'
+import { datum, dauer, dezimal, uhr, kw, tagSchluessel, mitternacht } from './format.js'
 
 export function zeitraeume(jetzt = new Date()) {
   const t = new Date(jetzt); t.setHours(0, 0, 0, 0)
@@ -17,10 +17,24 @@ export function zeitraeume(jetzt = new Date()) {
   }
 }
 
+/**
+ * Leistungszeitraum des gewählten Projekts als Auswertungszeitraum (nur Einträge dieses Projekts).
+ * Fehlt Beginn oder Ende, gilt der erste Eintrag des Projekts bzw. heute.
+ */
+export function leistungszeitraum(d, jetzt = Date.now()) {
+  const p = projekt(d, d.auswahl?.projektId)
+  if (!p) return null
+  const eigene = d.eintraege.filter((e) => e.projektId === p.id).map((e) => e.start)
+  const von = p.von ? tagBeginn(p.von) : +mitternacht(Math.min(jetzt, ...eigene))
+  const bis = p.bis ? tagBeginn(p.bis) + 864e5 : +mitternacht(jetzt) + 864e5
+  const k = kunde(d, p.kundeId)?.name
+  return { name: 'Leistungszeitraum · ' + p.name, titel: p.name, unter: (k ? k + ' · ' : '') + 'Leistungszeitraum ', projektId: p.id, datei: p.name, von: new Date(von), bis: new Date(Math.max(bis, von + 864e5)) }
+}
+
 /** Einträge des Zeitraums, Summen je Projekt/Unterprojekt und Kontingente der beteiligten Projekte. */
 export function bericht(d) {
-  const z = zeitraeume()[d.zeitraum] || zeitraeume().w0
-  const eintraege = d.eintraege.filter((e) => e.start >= +z.von && e.start < +z.bis).sort((a, b) => a.start - b.start)
+  const z = (d.zeitraum === 'lz' && leistungszeitraum(d)) || zeitraeume()[d.zeitraum] || zeitraeume().w0
+  const eintraege = d.eintraege.filter((e) => e.start >= +z.von && e.start < +z.bis && (!z.projektId || e.projektId === z.projektId)).sort((a, b) => a.start - b.start)
   const gruppen = new Map()
   let summe = 0, offen = 0
   for (const e of eintraege) {
@@ -45,7 +59,8 @@ const tag = (s) => s.split('-').reverse().join('.')
 export const leistung = (p) => (p.von && p.bis ? `${tag(p.von)} – ${tag(p.bis)}` : p.von ? 'ab ' + tag(p.von) : p.bis ? 'bis ' + tag(p.bis) : '')
 const rest = (k, minus = '−') => (k.soll === null ? '' : k.rest >= 0 ? dauer(k.rest) : minus + dauer(-k.rest))
 
-const dateiname = (b, endung) => `Arbeitszeiten_${tagSchluessel(b.z.von)}_bis_${tagSchluessel(b.letzterTag)}.${endung}`
+const sauber = (s) => s.normalize('NFC').replace(/[^\p{L}\p{N}]+/gu, '-').replace(/^-|-$/g, '').slice(0, 40)
+const dateiname = (b, endung) => `Arbeitszeiten_${b.z.datei ? sauber(b.z.datei) + '_' : ''}${tagSchluessel(b.z.von)}_bis_${tagSchluessel(b.letzterTag)}.${endung}`
 
 export function csv(d) {
   const b = bericht(d)
@@ -62,7 +77,7 @@ export function csv(d) {
 export function markdown(d) {
   const b = bericht(d)
   const zelle = (v) => String(v || '–').replace(/\|/g, '\\|')
-  let md = `# Arbeitszeiten ${b.z.titel}\n\n${datum(b.z.von)} – ${datum(b.letzterTag)} · gesamt **${dauer(b.summe)} h** (${dezimal(b.summe)} Std.)`
+  let md = `# Arbeitszeiten ${b.z.titel}\n\n${b.z.unter ?? ''}${datum(b.z.von)} – ${datum(b.letzterTag)} · gesamt **${dauer(b.summe)} h** (${dezimal(b.summe)} Std.)`
   if (b.offen) md += ` · davon ${dauer(b.offen)} h nicht zugeordnet`
   md += '\n\n## Übersicht\n\n| Projekt | Unterprojekt | Kunde | Stunden |\n|---|---|---|---:|\n'
   for (const g of b.zeilen) md += `| ${zelle(g.p)} | ${zelle(g.u)} | ${zelle(g.k)} | ${dauer(g.ms)} |\n`
@@ -94,7 +109,7 @@ export async function pdf(d) {
   const doc = new jsPDF()
   doc.setFont('helvetica', 'bold').setFontSize(18).text(`Arbeitszeiten ${b.z.titel}`, 18, 22)
   doc.setFont('helvetica', 'normal').setFontSize(10).setTextColor(100)
-    .text(`${datum(b.z.von)} – ${datum(b.letzterTag)} · erstellt am ${datum(Date.now())}`, 18, 29)
+    .text(`${b.z.unter ?? ''}${datum(b.z.von)} – ${datum(b.letzterTag)} · erstellt am ${datum(Date.now())}`, 18, 29)
   doc.setTextColor(0)
 
   // Übersicht: Projekt fett mit Summe (und Kunde), darunter die Unterprojekte

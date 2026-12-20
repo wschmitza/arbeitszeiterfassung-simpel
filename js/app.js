@@ -465,9 +465,19 @@ function zeigeAuswertung() {
     b.onclick = () => { D.zeitraum = id; sichern(); zeigeAuswertung() }
     seg.appendChild(b)
   }
-  for (const b of seg.children) b.setAttribute('aria-pressed', b.dataset.id === D.zeitraum)
+  let lzKnopf = seg.querySelector('[data-id=lz]')
+  if (!lzKnopf) {
+    lzKnopf = document.createElement('button'); lzKnopf.dataset.id = 'lz'; lzKnopf.className = 'lz'
+    lzKnopf.onclick = () => { D.zeitraum = 'lz'; sichern(); zeigeAuswertung() }
+    seg.appendChild(lzKnopf)
+  }
+  const lz = ausgabe.leistungszeitraum(D)
+  lzKnopf.disabled = !lz
+  lzKnopf.textContent = lz ? lz.name : 'Leistungszeitraum (erst Projekt wählen)'
+  const aktiv = D.zeitraum === 'lz' && !lz ? 'w0' : D.zeitraum
+  for (const b of seg.children) b.setAttribute('aria-pressed', b.dataset.id === aktiv)
   const r = ausgabe.bericht(D), x = $('xsum')
-  x.textContent = `${datum(r.z.von)} – ${datum(r.letzterTag)} · ${r.eintraege.length} Einträge · ${dauer(r.summe)} h`
+  x.textContent = `${datum(r.z.von)} – ${datum(r.letzterTag)} · ${r.eintraege.length} ${r.eintraege.length === 1 ? "Eintrag" : "Einträge"} · ${dauer(r.summe)} h`
   if (r.offen) { const o = document.createElement('span'); o.style.cssText = 'color:var(--acc);font-weight:600'; o.textContent = ` · ${dauer(r.offen)} h offen`; x.appendChild(o) }
 }
 async function exportieren(art) {
