@@ -31,11 +31,11 @@
     <svg viewBox="0 0 200 200" aria-hidden="true">
       <defs><radialGradient id="gl"><stop offset=".55" stop-color="#FF6A3D" stop-opacity="0"/><stop offset=".9" stop-color="#FF6A3D" stop-opacity=".16"/><stop offset="1" stop-color="#FF6A3D" stop-opacity="0"/></radialGradient></defs>
       <circle id="glow" cx="100" cy="100" r="96" fill="url(#gl)"/>
-      <circle cx="100" cy="100" r="80" fill="none" stroke="var(--line)" stroke-opacity=".3" stroke-width="2"/>
-      <circle id="arc" cx="100" cy="100" r="80" fill="none" stroke="var(--acc)" stroke-width="3" stroke-linecap="round" pathLength="100" stroke-dasharray="0 100" transform="rotate(-90 100 100)"/>
-      <g id="ticks" stroke="var(--ink)" stroke-linecap="round"></g>
-      <g id="hand"><path d="M100 100 L100 27" stroke="var(--ink)" stroke-width="2.4" stroke-linecap="round"/><circle cx="100" cy="20" r="6" fill="var(--acc)"/></g>
-      <circle cx="100" cy="100" r="5.5" fill="var(--bg)" stroke="var(--line)" stroke-opacity=".6"/>
+      <circle cx="100" cy="100" r="80" fill="none" stroke="var(--line)" stroke-opacity=".22" stroke-width="4"/>
+      <g id="ticks" stroke="var(--ink)" stroke-linecap="round" stroke-width="1.8"></g>
+      <g id="hand"><path d="M100 92 L100 36" stroke="var(--ink)" stroke-width="1.6" stroke-linecap="round"/><circle cx="100" cy="20" r="6.5" fill="var(--acc)"/></g>
+      <filter id="nabe" x="-1" y="-1" width="3" height="3"><feDropShadow dx="1.6" dy="1.6" stdDeviation="1.4" style="flood-color:var(--dk)"/><feDropShadow dx="-1.4" dy="-1.4" stdDeviation="1.2" style="flood-color:var(--hl)"/></filter>
+      <circle cx="100" cy="100" r="7.5" fill="var(--bg)" filter="url(#nabe)"/>
     </svg>
     <div class="c">
       <div id="tnum">0:00:00</div>
