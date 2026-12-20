@@ -1,0 +1,135 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="Zeit">
+<meta name="theme-color" content="#DFE5E0" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#22252D" media="(prefers-color-scheme: dark)">
+<meta name="description" content="Schlichte Arbeitszeiterfassung: Start/Stopp, Kunde, Projekt, Unterprojekt.">
+<title>Zeiterfassung</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="app.css">
+<script>try{const t=localStorage.getItem('zeit.theme');if(t)document.documentElement.dataset.theme=t}catch(e){}</script>
+</head>
+<body>
+<main>
+<header id="head">
+  <div><div id="date">–</div><div class="mut" id="kw">–</div></div>
+  <div id="sum" class="in" title="Heute erfasst">0:00 h</div>
+</header>
+
+<section id="dialwrap" aria-label="Zeiterfassung">
+  <button id="dial" class="up" aria-label="Zeiterfassung starten">
+    <svg viewBox="0 0 200 200" aria-hidden="true">
+      <defs><radialGradient id="gl"><stop offset=".55" stop-color="#FF6A3D" stop-opacity="0"/><stop offset=".9" stop-color="#FF6A3D" stop-opacity=".16"/><stop offset="1" stop-color="#FF6A3D" stop-opacity="0"/></radialGradient></defs>
+      <circle id="glow" cx="100" cy="100" r="96" fill="url(#gl)"/>
+      <circle cx="100" cy="100" r="80" fill="none" stroke="var(--line)" stroke-opacity=".3" stroke-width="2"/>
+      <circle id="arc" cx="100" cy="100" r="80" fill="none" stroke="var(--acc)" stroke-width="3" stroke-linecap="round" pathLength="100" stroke-dasharray="0 100" transform="rotate(-90 100 100)"/>
+      <g id="ticks" stroke="var(--ink)" stroke-linecap="round"></g>
+      <g id="hand"><path d="M100 100 L100 27" stroke="var(--ink)" stroke-width="2.4" stroke-linecap="round"/><circle cx="100" cy="20" r="6" fill="var(--acc)"/></g>
+      <circle cx="100" cy="100" r="5.5" fill="var(--bg)" stroke="var(--line)" stroke-opacity=".6"/>
+    </svg>
+    <div class="c">
+      <div id="tnum">0:00:00</div>
+      <div class="mut" id="tsub">bereit</div>
+      <div id="tstate" class="upS"></div>
+    </div>
+  </button>
+</section>
+
+<section id="picks" aria-label="Zuordnung">
+  <div id="editbar" class="in" hidden><span class="t" id="edittxt"></span><button id="editdone">Fertig</button></div>
+  <div id="editpanel" class="in" hidden>
+    <div class="zeiten">
+      <label>von <input type="time" id="evon"></label>
+      <label id="ebislab">bis <input type="time" id="ebis"></label>
+    </div>
+    <div class="aktionen"><span class="mut" id="edauer"></span><button class="link warn" id="eloeschen">Eintrag löschen</button></div>
+  </div>
+  <div class="pick up" data-k="kundeId">
+    <button class="well in"><svg aria-hidden="true"><path fill="url(#lq)"/></svg><span class="lab">Kunde <b class="pos"></b><i></i></span><span class="val"></span></button>
+    <button class="nx upS" aria-label="Nächster Kunde"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5l7 7-7 7"/></svg></button>
+  </div>
+  <div class="pick up" data-k="projektId">
+    <button class="well in"><svg aria-hidden="true"><path fill="url(#lq)"/></svg><span class="lab">Projekt <b class="pos"></b><i></i></span><span class="val"></span></button>
+    <button class="nx upS" aria-label="Nächstes Projekt"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5l7 7-7 7"/></svg></button>
+  </div>
+  <div class="pick up" data-k="unterprojektId">
+    <button class="well in"><svg aria-hidden="true"><path fill="url(#lq)"/></svg><span class="lab">Unterprojekt <b class="pos"></b><i></i></span><span class="val"></span></button>
+    <button class="nx upS" aria-label="Nächstes Unterprojekt"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5l7 7-7 7"/></svg></button>
+  </div>
+  <button id="newbtn" class="up">+ Kunde, Projekt oder Unterprojekt anlegen</button>
+  <svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs><linearGradient id="lq" x1="0" x2="1"><stop offset="0" stop-color="#FF9466" stop-opacity=".55"/><stop offset="1" stop-color="#FF5527" stop-opacity=".55"/></linearGradient></defs></svg>
+</section>
+
+<section id="today" class="card up" aria-label="Heute">
+  <h2>Heute <span class="mut" style="font-weight:400">· Eintrag antippen zum Bearbeiten</span></h2>
+  <ul id="log"></ul>
+  <button class="link" id="nachtragen">+ Zeit nachtragen</button>
+</section>
+
+<section id="geo" class="card up" aria-label="Orte">
+  <div class="row">
+    <div class="t"><h2>Orte</h2><span class="mut" id="geohint">Am Ort antippen, um ihn zu merken</span></div>
+    <button id="pin" class="up" aria-label="Aktuellen Ort speichern"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21s7-6.2 7-12a7 7 0 0 0-14 0c0 5.8 7 12 7 12z"/><circle cx="12" cy="9" r="2.6" fill="var(--acc)" stroke="none"/></svg></button>
+  </div>
+  <ul id="places"></ul>
+  <div class="autorow">
+    <div class="t"><h2>Automatisch</h2><span class="mut">Start bei Ankunft, Stopp beim Verlassen</span></div>
+    <button id="auto" class="sw in" role="switch" aria-checked="true" aria-label="Automatisch starten und stoppen"><i></i><u></u></button>
+  </div>
+</section>
+
+<section id="export" class="card up" aria-label="Auswertung">
+  <h2>Auswertung</h2>
+  <div class="seg in" id="range"></div>
+  <div id="xsum" class="mut">–</div>
+  <div class="xbtns">
+    <button id="xpdf"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"/></svg>PDF</button>
+    <button id="xmd" class="upS">MD</button>
+    <button id="xcsv" class="upS">CSV</button>
+  </div>
+</section>
+
+<footer class="mut">
+  <span>Daten bleiben nur auf diesem Gerät.</span>
+  <span class="links"><button class="link" id="sichern">Sicherung speichern</button><button class="link" id="laden">Sicherung laden</button></span>
+  <input type="file" id="ladeDatei" accept="application/json,.json" hidden>
+  <button id="theme" class="upS" aria-label="Hell- oder Dunkelmodus umschalten"></button>
+</footer>
+</main>
+
+<div id="veil"></div>
+<div id="sheet" class="up" role="dialog" aria-modal="true" aria-labelledby="shead">
+  <h2 id="shead">Neu anlegen</h2>
+  <div class="seg in" id="lvl"><button data-k="kundeId">Kunde</button><button data-k="projektId">Projekt</button><button data-k="unterprojektId">Unterprojekt</button></div>
+  <div id="parent" class="mut"></div>
+  <form id="addrow" class="in"><input id="addin" aria-label="Name" enterkeyhint="done" autocomplete="off"><button>Anlegen</button></form>
+</div>
+<div id="hilfe" class="up" role="dialog" aria-modal="true" aria-labelledby="hhead">
+  <h2 id="hhead">Automatisch per Kurzbefehl</h2>
+  <p style="margin:0">Damit die Zeit auch bei geschlossener App startet und stoppt, übernimmt das iPhone das Erkennen des Orts:</p>
+  <ol>
+    <li>App <b>Kurzbefehle</b> → <b>Automation</b> → <b>+</b> → <b>Ankommen</b>.</li>
+    <li>Ort <b id="hort1">Büro</b> wählen, <b>Sofort ausführen</b> einstellen.</li>
+    <li>Aktion <b>URL öffnen</b> mit diesem Link:</li>
+  </ol>
+  <div class="urlrow in"><code id="ustart"></code><button class="upS" data-copy="ustart">Kopieren</button></div>
+  <ol start="4"><li>Genauso eine zweite Automation <b>Verlassen</b> mit diesem Link:</li></ol>
+  <div class="urlrow in"><code id="ustopp"></code><button class="upS" data-copy="ustopp">Kopieren</button></div>
+  <p class="mut" style="margin:0">Die Links öffnen die App in Safari. Deshalb die App zum Erfassen ebenfalls in Safari nutzen, nicht als Symbol auf dem Home-Bildschirm: beide haben getrennte Daten.</p>
+  <button class="zu up" id="hilfezu">Schließen</button>
+</div>
+<div id="toast" class="up" role="status"></div>
+
+<script type="module" src="js/app.js"></script>
+</body>
+</html>

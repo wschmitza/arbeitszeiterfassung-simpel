@@ -1,0 +1,510 @@
+// Zeiterfassung – Oberfläche und Abläufe.
+import * as daten from './daten.js'
+import { bezeichnung, kunde, projekt, unterprojekt, projekteVon, unterprojekteVon, neueId } from './daten.js'
+import { zwei, uhr, dauer, datum, kw, tagSchluessel, mitternacht } from './format.js'
+import * as ausgabe from './export.js'
+
+const $ = (id) => document.getElementById(id)
+const $$ = (s) => [...document.querySelectorAll(s)]
+const ruhig = matchMedia('(prefers-reduced-motion: reduce)').matches
+
+const NEU_ZUORDNEN_MS = 2 * 60e3 // so lange gilt eine neue Auswahl noch für den laufenden Eintrag
+const MIN_EINTRAG_MS = 60e3 // kürzere Einträge (versehentlich angetippt) werden verworfen
+const VERLASSEN_MESSUNGEN = 2 // so viele Messungen außerhalb, bevor „verlassen“ gilt (GPS springt)
+const NAMEN = { kundeId: 'Kunde', projektId: 'Projekt', unterprojektId: 'Unterprojekt' }
+
+let D = daten.laden()
+function sichern() {
+  if (!daten.speichern(D)) meldung('Speichern fehlgeschlagen – Speicher voll?')
+}
+
+/* ---------- Ziel der Balken ---------- */
+// Normalerweise die Auswahl für den nächsten/laufenden Eintrag; beim Bearbeiten der gewählte Eintrag.
+let bearbeite = null // 'laufend' | Eintrags-ID | null
+const bearbeitet = () => (bearbeite === 'laufend' ? D.laufend : bearbeite ? D.eintraege.find((e) => e.id === bearbeite) : null)
+const ziel = () => bearbeitet() || D.auswahl
+function liste(k, z = ziel()) {
+  if (k === 'kundeId') return D.kunden
+  if (k === 'projektId') return z.kundeId ? projekteVon(D, z.kundeId) : []
+  return z.projektId ? unterprojekteVon(D, z.projektId) : []
+}
+const nameVon = (k, id) => (k === 'kundeId' ? kunde(D, id) : k === 'projektId' ? projekt(D, id) : unterprojekt(D, id))?.name
+
+/* ---------- Start / Stopp ---------- */
+function start(ort = null) {
+  const jetzt = Date.now()
+  if (ort) D.auswahl = { kundeId: null, projektId: null, unterprojektId: null } // automatisch: Zuordnung bleibt offen
+  D.laufend = { id: neueId(), start: jetzt, ...D.auswahl, ort, gewaehlt: jetzt }
+}
+/** Beendet den laufenden Eintrag. Gibt false zurück, wenn er zu kurz war und verworfen wurde. */
+function stopp(ende = Date.now()) {
+  const l = D.laufend
+  if (!l) return false
+  D.laufend = null
+  const { gewaehlt, ...e } = l
+  if (bearbeite === 'laufend') bearbeite = null
+  if (ende - l.start < MIN_EINTRAG_MS) return false
+  D.eintraege.push({ ...e, ende })
+  return true
+}
+function umschalten() {
+  if (D.laufend) { if (!stopp()) meldung('Unter einer Minute – verworfen') } else start()
+  sichern(); alles()
+}
+// Neue Auswahl während der Aufnahme: kurz nach Start/letzter Wahl oder solange offen → gilt für den
+// laufenden Eintrag, sonst endet der alte Eintrag und ein neuer beginnt.
+function auswahlUebernehmen() {
+  const l = D.laufend, a = D.auswahl
+  if (!l || (l.kundeId === a.kundeId && l.projektId === a.projektId && l.unterprojektId === a.unterprojektId)) return
+  if (!l.kundeId || Date.now() - l.gewaehlt < NEU_ZUORDNEN_MS) { Object.assign(l, a, { gewaehlt: Date.now() }); return }
+  stopp(); start(); meldung('Gewechselt zu ' + bezeichnung(D, a))
+}
+
+/* ---------- Zifferblatt ---------- */
+{
+  const g = $('ticks')
+  for (let i = 0; i < 12; i++) {
+    const a = (i / 12) * Math.PI * 2, gross = i % 3 === 0, r1 = gross ? 84 : 88, r2 = 94
+    const l = document.createElementNS('http://www.w3.org/2000/svg', 'line')
+    l.setAttribute('x1', 100 + Math.sin(a) * r1); l.setAttribute('y1', 100 - Math.cos(a) * r1)
+    l.setAttribute('x2', 100 + Math.sin(a) * r2); l.setAttribute('y2', 100 - Math.cos(a) * r2)
+    l.setAttribute('stroke-width', gross ? 2.2 : 1.2); l.setAttribute('opacity', gross ? 1 : 0.5)
+    g.appendChild(l)
+  }
+}
+const SYMBOL = {
+  start: '<svg viewBox="0 0 24 24"><path d="M7 4.5v15l12-7.5z" fill="currentColor"/></svg>',
+  stopp: '<svg viewBox="0 0 24 24"><rect x="5.5" y="5.5" width="13" height="13" rx="2.5" fill="currentColor"/></svg>',
+  weg: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg>',
+  kurzbefehl: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M13 3 5 14h6l-1 7 8-11h-6z"/></svg>',
+}
+function zeigeUhr() {
+  const l = D.laufend, ms = l ? Date.now() - l.start : 0, s = Math.floor(ms / 1000)
+  $('tnum').textContent = `${Math.floor(s / 3600)}:${zwei(Math.floor(s / 60) % 60)}:${zwei(s % 60)}`
+  $('dial').classList.toggle('run', !!l)
+  const f = (ms / 3600e3) % 1 // eine Runde = eine Stunde
+  $('hand').setAttribute('transform', `rotate(${f * 360} 100 100)`)
+  $('arc').setAttribute('stroke-dasharray', l ? `${(f * 100).toFixed(2)} 100` : '0 100')
+  const offen = l && !l.kundeId
+  $('tsub').textContent = l ? (offen ? 'Kunde noch offen' : 'seit ' + uhr(l.start) + (l.ort ? ' · ' + l.ort : '')) : 'bereit'
+  $('tsub').classList.toggle('open', !!offen)
+  $('tstate').innerHTML = l ? SYMBOL.stopp + 'Stopp' : SYMBOL.start + 'Start'
+  $('dial').setAttribute('aria-label', l ? 'Zeiterfassung stoppen, läuft seit ' + uhr(l.start) : 'Zeiterfassung starten')
+}
+
+/* ---------- Kopf ---------- */
+function heuteMs(passt) {
+  const k = tagSchluessel(Date.now()), ab = +mitternacht(Date.now())
+  let ms = 0
+  for (const e of D.eintraege) if (tagSchluessel(e.start) === k && (!passt || passt(e))) ms += e.ende - e.start
+  if (D.laufend && (!passt || passt(D.laufend))) ms += Date.now() - Math.max(D.laufend.start, ab)
+  return ms
+}
+function zeigeKopf() {
+  const d = new Date()
+  $('date').textContent = d.toLocaleDateString('de-DE', { weekday: 'long', day: 'numeric', month: 'long' })
+  $('kw').textContent = 'KW ' + kw(d)
+  $('sum').textContent = 'Heute ' + dauer(heuteMs()) + ' h'
+}
+
+/* ---------- Auswahlbalken ---------- */
+const fuellung = { kundeId: 0, projektId: 0, unterprojektId: 0 }
+function zeigeBalken() {
+  const z = ziel(), b = bearbeitet()
+  document.body.classList.toggle('editing', !!b)
+  for (const el of $$('.pick')) {
+    const k = el.dataset.k, w = el.querySelector('.well'), v = el.querySelector('.val'), L = liste(k, z), n = nameVon(k, z[k])
+    const elternDa = k === 'kundeId' || (k === 'projektId' ? !!z.kundeId : !!z.projektId)
+    w.classList.toggle('off', !elternDa)
+    el.querySelector('.nx').disabled = !elternDa || !L.length || (k === 'kundeId' && L.length < 2 && !!z.kundeId)
+    const i = L.findIndex((x) => x.id === z[k])
+    el.querySelector('.pos').textContent = L.length > 1 && i >= 0 ? `${i + 1}/${L.length}` : ''
+    v.textContent = n || (!elternDa ? 'zuerst ' + (k === 'projektId' ? 'Kunde' : 'Projekt') : !L.length ? (k === 'kundeId' ? 'antippen zum Anlegen' : '– keins –') : k === 'kundeId' ? '– wählen –' : '– ohne –')
+    v.classList.toggle('empty', !n)
+    const ms = n && !b ? heuteMs((e) => e.kundeId === z.kundeId && (k === 'kundeId' || e.projektId === z.projektId) && (k !== 'unterprojektId' || e.unterprojektId === z.unterprojektId)) : 0
+    el.querySelector('.lab i').textContent = ms >= 60000 ? '· ' + dauer(ms) + ' h heute' : ''
+    fuellung[k] = Math.min(1, ms / (8 * 3600e3))
+    w.setAttribute('aria-label', NAMEN[k] + ': ' + (n || 'keine Auswahl') + (L.length ? ', antippen für nächste' : ''))
+  }
+  zeigeBearbeiten()
+}
+function waehle(k, id) {
+  const z = ziel()
+  if (z[k] !== id) {
+    z[k] = id
+    if (k === 'kundeId') { z.projektId = liste('projektId', z)[0]?.id ?? null; z.unterprojektId = null }
+    if (k === 'projektId') z.unterprojektId = null
+  }
+  if (bearbeite === 'laufend') { D.laufend.gewaehlt = Date.now(); D.auswahl = { kundeId: D.laufend.kundeId, projektId: D.laufend.projektId, unterprojektId: D.laufend.unterprojektId } }
+  else if (!bearbeite) auswahlUebernehmen()
+  sichern(); alles()
+}
+function blaettern(k, richtung) {
+  const z = ziel(), ids = liste(k).map((x) => x.id)
+  if (k !== 'kundeId') ids.push(null) // Projekt/Unterprojekt dürfen leer bleiben
+  if (!ids.length || (ids.length === 1 && ids[0] === z[k])) return
+  const i = ids.indexOf(z[k] ?? null)
+  waehle(k, ids[(i + richtung + ids.length) % ids.length])
+  const v = document.querySelector(`.pick[data-k=${k}] .val`)
+  v.classList.toggle('flip', false); v.classList.toggle('flipb', false); void v.offsetWidth
+  v.classList.add(richtung > 0 ? 'flip' : 'flipb')
+}
+for (const el of $$('.pick')) {
+  const k = el.dataset.k, w = el.querySelector('.well')
+  el.querySelector('.nx').onclick = () => blaettern(k, 1)
+  let x0 = null, gewischt = false
+  w.addEventListener('pointerdown', (e) => { x0 = e.clientX; gewischt = false })
+  w.addEventListener('pointerup', (e) => { if (x0 !== null && Math.abs(e.clientX - x0) > 40) { blaettern(k, e.clientX < x0 ? 1 : -1); gewischt = true } x0 = null })
+  w.onclick = () => { if (gewischt) return; if (k === 'kundeId' && !D.kunden.length) blattOeffnen('kundeId'); else blaettern(k, 1) }
+}
+
+/* ---------- Eintrag bearbeiten: zuordnen, Zeiten, löschen ---------- */
+function zeigeBearbeiten() {
+  const b = bearbeitet(), lauf = bearbeite === 'laufend'
+  $('editbar').hidden = $('editpanel').hidden = !b
+  if (!b) return
+  $('edittxt').textContent = lauf ? 'Laufender Eintrag' : `Eintrag vom ${new Date(b.start).toLocaleDateString('de-DE', { weekday: 'short', day: 'numeric', month: 'numeric' })}`
+  if (document.activeElement !== $('evon')) $('evon').value = uhr(b.start)
+  if (document.activeElement !== $('ebis') && !lauf) $('ebis').value = uhr(b.ende)
+  $('ebislab').hidden = lauf
+  const ende = lauf ? Date.now() : b.ende
+  const ueber = D.eintraege.filter((e) => e !== b && e.start < ende && e.ende > b.start)
+  $('edauer').textContent = 'Dauer ' + dauer(ende - b.start) + ' h' + (ueber.length ? ` · überschneidet ${ueber.map((e) => uhr(e.start) + '–' + uhr(e.ende)).join(', ')}` : '')
+  $('edauer').style.color = ueber.length ? 'var(--acc)' : ''
+}
+function zeitAus(feld, basis) {
+  const [h, m] = feld.value.split(':').map(Number)
+  if (Number.isNaN(h) || Number.isNaN(m)) return null
+  const d = new Date(basis); d.setHours(h, m, 0, 0); return +d
+}
+function zeitGeaendert() {
+  const b = bearbeitet(); if (!b) return
+  const lauf = bearbeite === 'laufend', von = zeitAus($('evon'), b.start), bis = lauf ? Date.now() : zeitAus($('ebis'), b.start)
+  if (von === null || bis === null) return
+  if (von >= bis) { meldung('Beginn muss vor dem Ende liegen'); zeigeBearbeiten(); return }
+  if (bis > Date.now() + 60e3) { meldung('Ende liegt in der Zukunft'); zeigeBearbeiten(); return }
+  b.start = von; if (!lauf) b.ende = bis
+  sichern(); alles()
+}
+$('evon').onchange = zeitGeaendert
+$('ebis').onchange = zeitGeaendert
+$('eloeschen').onclick = () => {
+  const b = bearbeitet(); if (!b || !confirm('Diesen Eintrag löschen?')) return
+  if (bearbeite === 'laufend') D.laufend = null; else D.eintraege = D.eintraege.filter((e) => e !== b)
+  bearbeite = null; sichern(); alles(); meldung('Eintrag gelöscht')
+}
+$('editdone').onclick = () => { bearbeite = null; alles() }
+$('nachtragen').onclick = () => {
+  const ende = Math.floor(Date.now() / 60e3) * 60e3, start = Math.max(+mitternacht(ende), ende - 3600e3)
+  const e = { id: neueId(), start, ende, kundeId: null, projektId: null, unterprojektId: null, ort: null }
+  if (ende - start < MIN_EINTRAG_MS) return meldung('Kurz nach Mitternacht – bitte später nachtragen')
+  D.eintraege.push(e); bearbeite = e.id; sichern(); alles()
+  $('picks').scrollIntoView({ behavior: ruhig ? 'auto' : 'smooth', block: 'start' })
+  meldung('Zeiten und Zuordnung einstellen, dann „Fertig“')
+}
+
+/* ---------- Anlegen, umbenennen, entfernen ---------- */
+let ebene = 'kundeId'
+function blattOeffnen(k) {
+  ebene = k; zeigeBlatt(); $('addin').value = ''
+  document.body.classList.add('sheet')
+  setTimeout(() => $('addin').focus({ preventScroll: true }), 60)
+}
+function blattZu() { document.body.classList.toggle('sheet', false); document.body.classList.toggle('hilfe', false) }
+function zeigeBlatt() {
+  const z = ziel()
+  if (ebene === 'projektId' && !z.kundeId) ebene = 'kundeId'
+  if (ebene === 'unterprojektId' && !z.projektId) ebene = z.kundeId ? 'projektId' : 'kundeId'
+  for (const b of $$('#lvl button')) {
+    const k = b.dataset.k
+    b.disabled = k === 'projektId' ? !z.kundeId : k === 'unterprojektId' ? !z.projektId : false
+    b.setAttribute('aria-pressed', k === ebene)
+  }
+  $('parent').textContent = ebene === 'kundeId' ? 'Neuer Kunde' : ebene === 'projektId' ? 'Neues Projekt für ' + kunde(D, z.kundeId).name : `Neues Unterprojekt für ${kunde(D, z.kundeId).name} · ${projekt(D, z.projektId).name}`
+  $('addin').placeholder = NAMEN[ebene] + 'name …'
+  // aktuelle Auswahl dieser Ebene umbenennen oder entfernen
+  let r = $('verwalten')
+  if (!r) { r = document.createElement('div'); r.id = 'verwalten'; r.className = 'mut'; r.style.cssText = 'display:flex;gap:14px;flex-wrap:wrap;align-items:baseline'; $('sheet').appendChild(r) }
+  const id = z[ebene], n = nameVon(ebene, id)
+  r.innerHTML = ''
+  if (!n) return
+  const t = document.createElement('span'); t.textContent = `„${n}“:`; r.appendChild(t)
+  const um = document.createElement('button'); um.className = 'link'; um.textContent = 'umbenennen'; r.appendChild(um)
+  const weg = document.createElement('button'); weg.className = 'link warn'; weg.textContent = 'entfernen'; r.appendChild(weg)
+  um.onclick = () => {
+    const neu = (prompt(NAMEN[ebene] + ' umbenennen', n) ?? '').trim()
+    if (!neu || neu === n) return
+    const liste = ebene === 'kundeId' ? D.kunden : ebene === 'projektId' ? D.projekte : D.unterprojekte
+    liste.find((x) => x.id === id).name = neu
+    sichern(); zeigeBlatt(); alles(); meldung('Umbenannt in „' + neu + '“')
+  }
+  weg.onclick = () => entfernen(ebene, id, n)
+}
+function entfernen(k, id, n) {
+  // Was an Einträgen hängt, bleibt erhalten: dann nur umbenennen
+  const projekte = k === 'kundeId' ? projekteVon(D, id).map((p) => p.id) : k === 'projektId' ? [id] : []
+  const unter = k === 'unterprojektId' ? [id] : D.unterprojekte.filter((u) => projekte.includes(u.projektId)).map((u) => u.id)
+  const alle = [...D.eintraege, ...(D.laufend ? [D.laufend] : [])]
+  const benutzt = alle.some((e) => (k === 'kundeId' && e.kundeId === id) || projekte.includes(e.projektId) || unter.includes(e.unterprojektId))
+  if (benutzt) return meldung(`„${n}“ hat erfasste Zeiten – nur umbenennen möglich`)
+  const was = k === 'kundeId' && projekte.length ? ' samt seinen Projekten' : k === 'projektId' && unter.length ? ' samt Unterprojekten' : ''
+  if (!confirm(`„${n}“${was} entfernen?`)) return
+  if (k === 'kundeId') D.kunden = D.kunden.filter((x) => x.id !== id)
+  D.projekte = D.projekte.filter((x) => !projekte.includes(x.id))
+  D.unterprojekte = D.unterprojekte.filter((x) => !unter.includes(x.id))
+  const z = ziel()
+  if (z[k] === id) { z[k] = null; if (k === 'kundeId') z.projektId = null; if (k !== 'unterprojektId') z.unterprojektId = null }
+  sichern(); zeigeBlatt(); alles(); meldung(`„${n}“ entfernt`)
+}
+for (const b of $$('#lvl button')) b.onclick = () => { ebene = b.dataset.k; zeigeBlatt(); $('addin').focus({ preventScroll: true }) }
+$('newbtn').onclick = () => blattOeffnen('kundeId')
+$('addrow').onsubmit = (e) => {
+  e.preventDefault()
+  const name = $('addin').value.trim(); if (!name) return
+  const z = ziel(), k = ebene, id = neueId()
+  const doppelt = liste(k).some((x) => x.name.toLowerCase() === name.toLowerCase())
+  if (doppelt) return meldung(`„${name}“ gibt es hier schon`)
+  if (k === 'kundeId') D.kunden.push({ id, name })
+  else if (k === 'projektId') D.projekte.push({ id, kundeId: z.kundeId, name })
+  else D.unterprojekte.push({ id, projektId: z.projektId, name })
+  blattZu(); waehle(k, id); meldung(`${NAMEN[k]} „${name}“ angelegt`)
+}
+$('veil').onclick = blattZu
+document.addEventListener('keydown', (e) => { if (e.key === 'Escape') blattZu() })
+
+/* ---------- Heute ---------- */
+function zeigeHeute() {
+  const ul = $('log'); ul.innerHTML = ''
+  const heute = tagSchluessel(Date.now())
+  const zeilen = D.eintraege.filter((e) => tagSchluessel(e.start) === heute || !e.kundeId) // offene früherer Tage bleiben sichtbar
+    .map((e) => ({ ...e, frueher: tagSchluessel(e.start) !== heute }))
+  if (D.laufend) zeilen.push({ ...D.laufend, ende: null, lauf: true })
+  zeilen.sort((a, b) => b.start - a.start)
+  if (!zeilen.length) { ul.innerHTML = '<li class="leer">Noch nichts erfasst. Zum Starten auf das Zifferblatt tippen.</li>'; return }
+  for (const e of zeilen) {
+    const li = document.createElement('li'), b = document.createElement('button')
+    b.innerHTML = '<span class="tm"></span><span class="w"></span><span class="d"></span>'
+    b.querySelector('.tm').textContent = uhr(e.start) + '–' + (e.ende ? uhr(e.ende) : 'jetzt')
+    const w = b.querySelector('.w')
+    w.textContent = (e.frueher ? new Date(e.start).toLocaleDateString('de-DE', { weekday: 'short' }) + ' · ' : '') + bezeichnung(D, e)
+    w.classList.toggle('open', !e.kundeId)
+    b.querySelector('.d').textContent = dauer((e.ende || Date.now()) - e.start)
+    const id = e.lauf ? 'laufend' : e.id
+    b.setAttribute('aria-current', bearbeite === id)
+    b.onclick = () => {
+      bearbeite = bearbeite === id ? null : id; alles()
+      if (bearbeite) $('picks').scrollIntoView({ behavior: ruhig ? 'auto' : 'smooth', block: 'start' })
+    }
+    li.appendChild(b); ul.appendChild(li)
+  }
+}
+
+/* ---------- Orte ---------- */
+const abstand = (a, b) => {
+  const R = 6371e3, r = Math.PI / 180, dl = (b.lat - a.lat) * r, dn = (b.lon - a.lon) * r
+  const x = Math.sin(dl / 2) ** 2 + Math.cos(a.lat * r) * Math.cos(b.lat * r) * Math.sin(dn / 2) ** 2
+  return 2 * R * Math.asin(Math.sqrt(x))
+}
+const drin = new Set(), draussen = {}
+function position() {
+  return new Promise((ok) => {
+    if (!navigator.geolocation) return ok({ fehler: 'Dieses Gerät meldet keinen Standort.' })
+    navigator.geolocation.getCurrentPosition(
+      (p) => ok({ lat: p.coords.latitude, lon: p.coords.longitude, genau: p.coords.accuracy }),
+      (e) => ok({ fehler: e.code === 1 ? 'Standort nicht freigegeben (Einstellungen → Datenschutz → Ortungsdienste → Safari).' : 'Standort gerade nicht ermittelbar.' }),
+      { enableHighAccuracy: true, timeout: 12000, maximumAge: 20000 })
+  })
+}
+$('pin').onclick = async () => {
+  $('pin').classList.add('busy'); $('geohint').textContent = 'Standort wird ermittelt …'
+  const p = await position()
+  $('pin').classList.toggle('busy', false)
+  if (p.fehler) { meldung(p.fehler); zeigeOrte(); return }
+  const vorschlag = D.orte.length ? 'Ort ' + (D.orte.length + 1) : 'Büro'
+  const name = (prompt(`Name für diesen Ort (Genauigkeit ±${Math.round(p.genau)} m)`, vorschlag) ?? '').trim()
+  if (name) {
+    const o = { id: neueId(), name, lat: p.lat, lon: p.lon, radius: Math.max(100, Math.min(300, Math.round(p.genau * 2))) }
+    D.orte.push(o); drin.add(o.id); sichern(); meldung(`„${name}“ gemerkt`); beobachten()
+  }
+  zeigeOrte()
+}
+function zeigeOrte() {
+  const ul = $('places'); ul.innerHTML = ''
+  for (const o of D.orte) {
+    const li = document.createElement('li'); li.className = 'in' + (drin.has(o.id) ? ' here' : '')
+    li.innerHTML = `<div class="t"><b></b><span class="mut"></span></div><button class="mini sc upS" aria-label="Kurzbefehl einrichten">${SYMBOL.kurzbefehl}</button><button class="mini upS" aria-label="Ort löschen">${SYMBOL.weg}</button>`
+    li.querySelector('b').textContent = o.name
+    li.querySelector('.mut').textContent = `Umkreis ${o.radius} m` + (drin.has(o.id) ? ' · du bist hier' : '')
+    const [sc, weg] = li.querySelectorAll('button')
+    sc.onclick = () => hilfeOeffnen(o)
+    weg.onclick = () => { if (confirm(`„${o.name}“ löschen?`)) { D.orte = D.orte.filter((x) => x !== o); drin.delete(o.id); sichern(); zeigeOrte() } }
+    ul.appendChild(li)
+  }
+  $('geohint').textContent = D.orte.length ? 'Weiteren Ort: dort antippen' : 'Am Ort antippen, um ihn zu merken'
+  $('auto').setAttribute('aria-checked', D.auto)
+}
+function ankunft(o, quelle) {
+  drin.add(o?.id)
+  if (D.auto && !D.laufend) { start(o?.name || 'Ort'); sichern(); meldung(`Angekommen${o ? ' in ' + o.name : ''} – Zeit läuft`); alles() }
+  else if (quelle === 'link' && !D.auto) meldung('Automatik ist aus – nicht gestartet')
+  else zeigeOrte()
+}
+function verlassen(o, quelle) {
+  drin.delete(o?.id)
+  if (D.auto && D.laufend) {
+    const offen = !D.laufend.kundeId, ok = stopp(); sichern()
+    meldung(ok ? `${o ? o.name + ' verlassen' : 'Verlassen'} – gestoppt${offen ? ', bitte zuordnen' : ''}` : 'Unter einer Minute – verworfen'); alles()
+  } else if (quelle === 'link' && !D.auto) meldung('Automatik ist aus – nicht gestoppt')
+  else zeigeOrte()
+}
+let beobachter = null
+function beobachten() {
+  if (beobachter !== null || !D.orte.length || !navigator.geolocation) return
+  beobachter = navigator.geolocation.watchPosition((p) => {
+    const hier = { lat: p.coords.latitude, lon: p.coords.longitude }
+    for (const o of D.orte) {
+      const a = abstand(hier, o)
+      if (a <= o.radius) { draussen[o.id] = 0; if (!drin.has(o.id)) ankunft(o) }
+      else if (a > o.radius * 1.5 && drin.has(o.id) && ++draussen[o.id] >= VERLASSEN_MESSUNGEN) verlassen(o)
+    }
+  }, () => {}, { enableHighAccuracy: true, maximumAge: 60000 })
+}
+$('auto').onclick = () => { D.auto = !D.auto; sichern(); zeigeOrte() }
+
+// Kurzbefehl-Links: …/?aktion=start&ort=Büro bzw. ?aktion=stopp&ort=Büro
+const basis = () => location.origin + location.pathname
+function hilfeOeffnen(o) {
+  const q = 'ort=' + encodeURIComponent(o.name)
+  $('hort1').textContent = o.name
+  $('ustart').textContent = `${basis()}?aktion=start&${q}`
+  $('ustopp').textContent = `${basis()}?aktion=stopp&${q}`
+  document.body.classList.add('hilfe')
+}
+for (const b of $$('[data-copy]')) b.onclick = async () => {
+  try { await navigator.clipboard.writeText($(b.dataset.copy).textContent); meldung('Link kopiert') }
+  catch { meldung('Kopieren nicht möglich – Link lange antippen') }
+}
+$('hilfezu').onclick = blattZu
+function linkAktion() {
+  const p = new URLSearchParams(location.search), aktion = p.get('aktion')
+  if (!aktion) return
+  const name = p.get('ort'), o = D.orte.find((x) => x.name === name) || (name ? { id: 'link:' + name, name } : null)
+  history.replaceState(null, '', basis())
+  if (aktion === 'start') ankunft(o, 'link')
+  else if (aktion === 'stopp') verlassen(o, 'link')
+}
+
+/* ---------- Auswertung ---------- */
+function zeigeAuswertung() {
+  const seg = $('range')
+  if (!seg.children.length) for (const [id, z] of Object.entries(ausgabe.zeitraeume())) {
+    const b = document.createElement('button'); b.textContent = z.name; b.dataset.id = id
+    b.onclick = () => { D.zeitraum = id; sichern(); zeigeAuswertung() }
+    seg.appendChild(b)
+  }
+  for (const b of seg.children) b.setAttribute('aria-pressed', b.dataset.id === D.zeitraum)
+  const r = ausgabe.bericht(D), x = $('xsum')
+  x.textContent = `${datum(r.z.von)} – ${datum(r.letzterTag)} · ${r.eintraege.length} Einträge · ${dauer(r.summe)} h`
+  if (r.offen) { const o = document.createElement('span'); o.style.cssText = 'color:var(--acc);font-weight:600'; o.textContent = ` · ${dauer(r.offen)} h offen`; x.appendChild(o) }
+}
+async function exportieren(art) {
+  if (!ausgabe.bericht(D).eintraege.length) return meldung('Keine Einträge in diesem Zeitraum')
+  try {
+    const datei = art === 'pdf' ? await ausgabe.pdf(D) : art === 'md' ? ausgabe.markdown(D) : ausgabe.csv(D)
+    const ergebnis = await ausgabe.weitergeben(datei)
+    if (ergebnis === 'geladen') meldung(datei.name + ' gespeichert')
+  } catch (e) { meldung('Export fehlgeschlagen: ' + e.message) }
+}
+$('xpdf').onclick = () => exportieren('pdf')
+$('xmd').onclick = () => exportieren('md')
+$('xcsv').onclick = () => exportieren('csv')
+
+/* ---------- Sicherung ---------- */
+$('sichern').onclick = async () => {
+  D.gesichert = Date.now(); sichern()
+  await ausgabe.weitergeben({ name: `Zeiterfassung-Sicherung_${tagSchluessel(Date.now())}.json`, typ: 'application/json', inhalt: JSON.stringify(D, null, 1) })
+  zeigeFuss()
+}
+$('laden').onclick = () => $('ladeDatei').click()
+$('ladeDatei').onchange = async () => {
+  const f = $('ladeDatei').files[0]; $('ladeDatei').value = ''
+  if (!f) return
+  try {
+    const neu = JSON.parse(await f.text())
+    if (!daten.gueltig(neu)) throw new Error('keine Sicherung dieser App')
+    if (!confirm(`Sicherung mit ${neu.eintraege.length} Einträgen laden? Die jetzigen Daten auf diesem Gerät werden ersetzt.`)) return
+    D = { ...daten.leer(), ...neu }; bearbeite = null; drin.clear(); sichern(); alles(); meldung('Sicherung geladen')
+  } catch (e) { meldung('Laden fehlgeschlagen: ' + e.message) }
+}
+function zeigeFuss() {
+  const t = D.gesichert, tage = t ? Math.floor((Date.now() - t) / 864e5) : null
+  const s = $('sichern')
+  s.textContent = t ? `Sicherung speichern (zuletzt ${tage === 0 ? 'heute' : tage === 1 ? 'gestern' : 'vor ' + tage + ' Tagen'})` : 'Sicherung speichern'
+  s.classList.toggle('warn', D.eintraege.length > 0 && (tage === null || tage > 14))
+}
+
+/* ---------- Hell / Dunkel ---------- */
+{
+  const SCHL = 'zeit.theme', root = document.documentElement, sysDunkel = matchMedia('(prefers-color-scheme: dark)')
+  let modus = null
+  try { modus = localStorage.getItem(SCHL) } catch {}
+  const anwenden = () => {
+    if (modus) root.dataset.theme = modus; else delete root.dataset.theme
+    const dunkel = modus ? modus === 'dark' : sysDunkel.matches
+    for (const m of $$('meta[name=theme-color]')) m.content = dunkel ? '#22252D' : '#DFE5E0'
+    $('theme').setAttribute('aria-pressed', dunkel)
+    $('theme').title = dunkel ? 'Zu hell wechseln' : 'Zu dunkel wechseln'
+  }
+  anwenden(); sysDunkel.addEventListener('change', anwenden)
+  $('theme').onclick = () => {
+    const dunkel = modus ? modus === 'dark' : sysDunkel.matches
+    modus = dunkel ? 'light' : 'dark'
+    try { localStorage.setItem(SCHL, modus) } catch {}
+    anwenden()
+  }
+}
+
+/* ---------- Meldung ---------- */
+let mt
+function meldung(text) {
+  const t = $('toast'); t.textContent = text; t.classList.add('on')
+  clearTimeout(mt); mt = setTimeout(() => t.classList.toggle('on', false), 3000)
+}
+
+/* ---------- Flüssigkeit in den Balken: Füllstand = Anteil am 8-Stunden-Tag ---------- */
+function fluessig(jetzt) {
+  const t = jetzt / 1000, laeuft = !!D.laufend && !ruhig
+  for (const el of $$('.pick')) {
+    const k = el.dataset.k, w = el.querySelector('.well'), pfad = w.querySelector('path'), bw = w.clientWidth, bh = w.clientHeight, x = fuellung[k] * bw
+    if (x < 2) { pfad.setAttribute('d', ''); continue }
+    const A = laeuft ? 8 : 3, ph = t * (laeuft ? 3 : 1) + (k === 'projektId' ? 1 : k === 'unterprojektId' ? 2 : 0)
+    let d = `M0 0 L${x.toFixed(1)} 0`
+    for (let y = 0; y <= bh; y += 4) { const q = Math.sin((Math.PI * y) / bh); d += ` L${(x + Math.sin((y / bh) * Math.PI * 2.4 + ph) * A * q).toFixed(1)} ${y}` }
+    pfad.setAttribute('d', d + ` L0 ${bh}Z`)
+  }
+}
+
+/* ---------- Start ---------- */
+$('dial').onclick = umschalten
+function alles() {
+  if (bearbeite && !bearbeitet()) bearbeite = null
+  zeigeKopf(); zeigeUhr(); zeigeBalken(); zeigeHeute(); zeigeOrte(); zeigeAuswertung(); zeigeFuss()
+}
+// Daten können sich in einem anderen Tab geändert haben (z. B. durch einen Kurzbefehl-Link)
+addEventListener('storage', (e) => { if (e.key === 'zeiterfassung.v1') { D = daten.laden(); alles() } })
+document.addEventListener('visibilitychange', () => { if (!document.hidden) { D = daten.laden(); alles() } })
+let zuletzt = 0, tag = tagSchluessel(Date.now())
+function schleife(jetzt) {
+  fluessig(jetzt)
+  if (jetzt - zuletzt > 500) {
+    zuletzt = jetzt
+    if (tagSchluessel(Date.now()) !== tag) { tag = tagSchluessel(Date.now()); alles() } // Mitternacht
+    zeigeUhr()
+    if (D.laufend) { zeigeKopf(); zeigeBalken(); if (!$('log').contains(document.activeElement)) zeigeHeute() }
+  }
+  requestAnimationFrame(schleife)
+}
+daten.dauerhaftAnfragen()
+linkAktion()
+alles(); beobachten(); requestAnimationFrame(schleife)
+if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => {})

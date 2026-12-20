@@ -1,29 +1,55 @@
 # Arbeitszeiterfassung – simpel
 
 Schlichte private Zeiterfassung fürs iPhone: ein großer Start/Stopp-Knopf, darunter Kunde → Projekt → Unterprojekt.
-Gemerkte Orte (z. B. das Büro) starten den Timer bei Ankunft und stoppen ihn beim Verlassen. Keine Abrechnung.
+Gemerkte Orte (z. B. das Büro) starten die Zeit bei Ankunft und stoppen sie beim Verlassen. Keine Abrechnung.
 
-## Stand
+**App:** https://wschmitza.github.io/arbeitszeiterfassung-simpel/ (sobald GitHub Pages eingeschaltet ist, siehe unten)
 
-- `mockup/index.html` – klickbares Mockup im Stil „Liquid Neumorphism“
-  (Designvorlage: Repo `wschmitza/focus-widgets`). Einfach im Browser öffnen, kein Build.
-  Daten bleiben nur im Browser (localStorage).
+## Bedienung
 
-## Festgelegtes Verhalten (Mockup)
-
-| Thema | Verhalten |
+| Was | Wie |
 |---|---|
-| Auswahl | Pfeil (oder Tippen auf den Balken) blättert zum nächsten Kunden/Projekt/Unterprojekt, Wischen vor/zurück. Anlegen über eigenen Knopf mit Menü. |
-| Auto-Start | Bei Ankunft an einem gemerkten Ort startet die Zeit **ohne Zuordnung**; zuordnen gleich oder später. |
-| Auto-Stopp | Beim Verlassen (zwei Messungen außerhalb von 1,5 × Umkreis, gegen GPS-Sprünge). |
-| Wechsel während der Aufnahme | Innerhalb von 2 Min. nach Start/letzter Auswahl gilt die neue Auswahl für den laufenden Eintrag, danach beginnt ein neuer Eintrag. |
-| Kurze Einträge | Unter 1 Minute wird verworfen (versehentlich angetippt). |
-| Nachträglich zuordnen | Eintrag in „Heute“ antippen; offene Einträge früherer Tage stehen dort ebenfalls. |
-| Auswertung | Woche/Monat als PDF (über Drucken → „Als PDF sichern“), Markdown oder CSV (Excel-tauglich, Semikolon, UTF-8). |
-| Geräte | iPhone 12/13 mini (375 pt) bis Pro Max; geprüft bis 320 px Breite. |
-| Hell/Dunkel | Folgt dem iPhone; runder Knopf am Seitenende legt es fest. |
+| Start/Stopp | Zifferblatt antippen. Der Zeiger macht eine Runde pro Stunde. |
+| Zuordnen | Pfeil oder Balken antippen blättert weiter, Wischen vor/zurück. |
+| Anlegen, umbenennen, entfernen | Knopf „+ Kunde, Projekt oder Unterprojekt anlegen“. Entfernen geht nur, solange keine Zeiten daran hängen. |
+| Eintrag ändern | Unter „Heute“ antippen: Zuordnung, Beginn/Ende, löschen. Offene Einträge früherer Tage stehen dort, bis sie zugeordnet sind. |
+| Vergessen zu starten | „+ Zeit nachtragen“, dann Zeiten einstellen. Überschneidungen werden angezeigt. |
+| Auswertung | Woche/Monat als PDF, Markdown oder CSV; auf dem iPhone über das Teilen-Menü (Dateien, Mail …). |
+| Sicherung | Am Seitenende als JSON-Datei speichern bzw. laden. Wird nach 14 Tagen ohne Sicherung orange. |
+| Hell/Dunkel | Folgt dem iPhone; der runde Knopf am Seitenende legt es fest. |
 
-## Offen
+## Automatisch per Ort
 
-- GPS im Hintergrund: Eine Web-App bemerkt Ankunft/Verlassen nur, solange sie geöffnet ist.
-  Vorschlag: iOS-Kurzbefehle-Automation „Ankommen/Verlassen“ ruft die App mit `?start` / `?stopp` auf.
+- **App geöffnet:** Erkennt Ankunft/Verlassen an gemerkten Orten selbst (Stecknadel-Knopf am Ort antippen).
+- **App geschlossen:** iOS-Kurzbefehle übernehmen. Beim gemerkten Ort auf das Blitz-Symbol tippen: dort stehen die
+  Schritte und die beiden Links (`?aktion=start&ort=…`, `?aktion=stopp&ort=…`).
+- Automatisch gestartete Zeit hat zunächst keine Zuordnung („Kunde noch offen“).
+
+**Wichtig:** Kurzbefehle öffnen Links in **Safari**. Eine auf dem Home-Bildschirm abgelegte Web-App hat auf dem
+iPhone eigene, getrennte Daten. Wer die Automatik nutzt, verwendet die App daher in Safari (z. B. als Lesezeichen
+oder angepinnter Tab). Ohne Automatik ist das Home-Bildschirm-Symbol die schönere Wahl.
+
+## Daten
+
+- Nur auf dem Gerät (localStorage), nichts verlässt das iPhone. Regelmäßig „Sicherung speichern“ nutzen.
+- Modell (verschlankt aus `wschmitza/arbeitszeiterfassung`): `kunden`, `projekte` (→ `kundeId`),
+  `unterprojekte` (→ `projektId`), `eintraege` (Beginn/Ende in ms, Zuordnung darf leer sein), `orte`, `laufend`.
+
+## Regeln im Ablauf
+
+- Neue Auswahl innerhalb von 2 Min. nach Start/letzter Wahl gilt für den laufenden Eintrag, danach beginnt ein neuer.
+- Einträge unter 1 Minute werden verworfen (versehentlich angetippt).
+- Verlassen gilt erst nach zwei Messungen außerhalb von 1,5 × Umkreis (gegen GPS-Sprünge).
+
+## Veröffentlichen (einmalig)
+
+GitHub → Repo → **Settings → Pages** → Source **Deploy from a branch**, Branch **main**, Ordner **/ (root)** → Save.
+Danach ist die App nach ein bis zwei Minuten unter der Adresse oben erreichbar; jeder Push auf `main` aktualisiert sie.
+
+## Aufbau
+
+Kein Build-Schritt. `index.html`, `app.css`, `js/` (app, daten, export, format), `sw.js` (offline),
+`manifest.webmanifest`, `icons/`, `vendor/` (jsPDF 4.2.1 + jspdf-autotable 5.0.9, MIT, nur für PDF, wird bei Bedarf geladen).
+`mockup/` ist das ursprüngliche Klick-Mockup.
+
+Lokal testen: `python3 -m http.server` im Repo, dann http://localhost:8000 öffnen.

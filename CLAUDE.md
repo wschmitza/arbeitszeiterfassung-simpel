@@ -1,8 +1,10 @@
 # Projektkontext für Claude
 
-- Zweck: ganz einfache private Arbeitszeiterfassung (Start/Stopp, Kunde → Projekt → Unterprojekt, Auto-Start an gemerkten Orten).
-  Ausdrücklich **ohne** Abrechnung und ohne Zusatzfunktionen – ein früherer Versuch war genau daran zu umfangreich.
-- Design: „Liquid Neumorphism“ aus `wschmitza/focus-widgets` (Werte aus `kit/tokens.css` bzw. `beispiele/fokus-widgets.html`).
-  Kein Code aus dem Original „Lull“ übernehmen; nur Stil.
-- Sprache der Oberfläche: Deutsch.
-- Aktuell nur Mockup (`mockup/index.html`, eine Datei, kein Build).
+- Zweck: ganz einfache private Arbeitszeiterfassung (Start/Stopp, Kunde → Projekt → Unterprojekt, Auto-Start/-Stopp an Orten,
+  Export PDF/MD/CSV). Ausdrücklich **ohne** Abrechnung und ohne Zusatzfunktionen – ein früherer Versuch
+  (`wschmitza/arbeitszeiterfassung`) war genau daran zu umfangreich.
+- Zielgerät: iPhone 12/13 mini (375 pt) und größer; Safari.
+- Design: „Liquid Neumorphism“ aus `wschmitza/focus-widgets`. Kein Code aus dem Original „Lull“ übernehmen; nur Stil.
+- Technik: kein Build, ES-Module in `js/`, Daten in localStorage (`zeiterfassung.v1`). Bei neuen Dateien `sw.js` (Liste DATEIEN)
+  ergänzen und bei Änderungen die Cache-Version `CACHE` hochzählen.
+- Sprache der Oberfläche und Bezeichner: Deutsch. Veröffentlichung über GitHub Pages aus `main`.
