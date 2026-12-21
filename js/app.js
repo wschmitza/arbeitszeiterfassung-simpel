@@ -111,6 +111,7 @@ function zeigeUhr() {
   $('dial').classList.toggle('pause', p)
   const f = (ms / 3600e3) % 1 // eine Runde = eine Stunde
   $('hand').setAttribute('transform', `rotate(${f * 360} 100 100)`)
+  $('bogen').setAttribute('stroke-dasharray', `${f} 2`) // genutzte Zeit der laufenden Stunde, von 12 Uhr bis zum Punkt
   const offen = l && !l.projektId, soll = sollHeute()
   let text = p ? `Pause seit ${uhr(l.pauseSeit)} · ${dauer(Date.now() - l.pauseSeit)} h` : l ? (offen ? 'Projekt noch offen' : 'seit ' + uhr(l.start) + (l.ort ? ' · ' + l.ort : '')) : 'bereit', ueber = false
   if (l && !p && !offen && soll !== null) {
