@@ -771,8 +771,6 @@ function fluessig(jetzt) {
 }
 
 /* ---------- Start ---------- */
-// Versionsanzeige im Fuß (aus dem Service Worker), damit man sieht, ob ein Update angekommen ist
-fetch('sw.js', { cache: 'no-store' }).then((r) => r.text()).then((t) => { const m = t.match(/zeit-v(\d+)/); if (m) $('version').textContent = '· Version ' + m[1] }).catch(() => {})
 $('dial').onclick = umschalten
 function alles() {
   if (bearbeite && !bearbeitet()) bearbeite = null
@@ -795,4 +793,22 @@ function schleife(jetzt) {
 daten.dauerhaftAnfragen()
 linkAktion()
 alles(); beobachten(); requestAnimationFrame(schleife)
-if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => {})
+if ('serviceWorker' in navigator && isSecureContext) navigator.serviceWorker.register('sw.js', { updateViaCache: 'none' }).catch(() => {})
+
+/* ---------- Aktualisierung ---------- */
+// Beim Öffnen und Zurückkehren: Gibt es online eine andere Version als die geladene Seite, einmal neu laden.
+// iOS holt eine App vom Homescreen oft nur aus dem Hintergrund zurück, ohne die Seite neu zu laden.
+async function aktualisieren() {
+  if (document.hidden) return
+  try {
+    const neu = (await (await fetch('sw.js', { cache: 'no-store' })).text()).match(/zeit-v(\d+)/)?.[1]
+    if (!neu || $('version').textContent.endsWith(' ' + neu) || sessionStorage.getItem('zeit.neu') === neu) return
+    await (await navigator.serviceWorker?.getRegistration())?.update()
+    const f = document.activeElement
+    if (bearbeite || document.body.matches('.sheet,.hilfe') || f?.matches('input')) return // nicht mitten in einer Eingabe
+    sessionStorage.setItem('zeit.neu', neu) // je Version nur ein Versuch, keine Endlosschleife
+    location.reload()
+  } catch {} // offline
+}
+aktualisieren()
+document.addEventListener('visibilitychange', aktualisieren)

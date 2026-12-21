@@ -6,5 +6,5 @@
 - Zielgerät: iPhone 12/13 mini (375 pt) und größer; Safari.
 - Design: „Liquid Neumorphism“ aus `wschmitza/focus-widgets`. Kein Code aus dem Original „Lull“ übernehmen; nur Stil.
 - Technik: kein Build, ES-Module in `js/`, Daten in localStorage (`zeiterfassung.v1`). Bei neuen Dateien `sw.js` (Liste DATEIEN)
-  ergänzen und bei Änderungen die Cache-Version `CACHE` hochzählen.
+  ergänzen und bei Änderungen die Cache-Version `CACHE` und dieselbe Nummer in `index.html` (`#version`) hochzählen.
 - Sprache der Oberfläche und Bezeichner: Deutsch. Veröffentlichung über GitHub Pages aus `main`.
