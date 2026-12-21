@@ -111,9 +111,16 @@ function zeigeUhr() {
   $('dial').classList.toggle('pause', p)
   const f = (ms / 3600e3) % 1 // eine Runde = eine Stunde
   $('hand').setAttribute('transform', `rotate(${f * 360} 100 100)`)
-  const offen = l && !l.projektId
-  $('tsub').textContent = p ? `Pause seit ${uhr(l.pauseSeit)} · ${dauer(Date.now() - l.pauseSeit)} h` : l ? (offen ? 'Projekt noch offen' : 'seit ' + uhr(l.start) + (l.ort ? ' · ' + l.ort : '')) : 'bereit'
-  $('tsub').classList.toggle('open', !!offen || p)
+  const offen = l && !l.projektId, soll = sollHeute()
+  let text = p ? `Pause seit ${uhr(l.pauseSeit)} · ${dauer(Date.now() - l.pauseSeit)} h` : l ? (offen ? 'Projekt noch offen' : 'seit ' + uhr(l.start) + (l.ort ? ' · ' + l.ort : '')) : 'bereit', ueber = false
+  if (l && !p && !offen && soll !== null) {
+    const ist = heuteMs()
+    if (ist >= HOECHST_MS) { text = 'über 10 h – Höchstgrenze'; ueber = true }
+    else if (ist > soll) { text = `+${dauer(ist - soll)} h über Soll`; ueber = true }
+    else text = `seit ${uhr(l.start)} · Soll um ${uhr(Date.now() + soll - ist)}`
+  }
+  $('tsub').textContent = text
+  $('tsub').classList.toggle('open', !!offen || p || ueber)
   $('tstate').innerHTML = p ? SYMBOL.start + 'Weiter' : l ? SYMBOL.stopp + 'Stopp' : SYMBOL.start + 'Start'
   $('dial').setAttribute('aria-label', p ? 'Nach der Pause weiterarbeiten' : l ? 'Zeiterfassung stoppen, läuft seit ' + uhr(l.start) : 'Zeiterfassung starten')
   const pb = $('pausebtn'), pz = p ? 'weg' : 'pause'
@@ -134,10 +141,51 @@ function heuteMs(passt) {
   return ms
 }
 function zeigeKopf() {
-  const d = new Date()
+  const d = new Date(), ist = heuteMs(), soll = sollHeute()
   $('date').textContent = d.toLocaleDateString('de-DE', { weekday: 'long', day: 'numeric', month: 'long' })
   $('kw').textContent = 'KW ' + kw(d)
-  $('sum').textContent = 'Heute ' + dauer(heuteMs()) + ' h'
+  $('sum').textContent = soll === null ? 'Heute ' + dauer(ist) + ' h'
+    : ist > soll ? `Heute ${dauer(ist)} h · +${dauer(ist - soll)}` : `Heute ${dauer(ist)} / ${dauer(soll)} h`
+  $('sum').classList.toggle('ueber', soll !== null && ist > soll)
+  sollPruefen(ist, soll)
+}
+
+/* ---------- Sollarbeitszeit ---------- */
+const HOECHST_MS = 10 * 3600e3 // § 3 ArbZG: höchstens 10 h werktäglich
+const WOCHENTAGE = ['Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa', 'So']
+/** Sollzeit für heute in ms; null, wenn keine Sollzeit eingestellt ist. An freien Tagen 0. */
+function sollHeute(t = new Date()) {
+  if (!D.soll?.some((h) => h)) return null
+  return (D.soll[(t.getDay() + 6) % 7] || 0) * 3600e3
+}
+// Hinweise je Tag nur einmal (beim Überschreiten, auch wenn die App erst danach geöffnet wird)
+let gewarnt = { tag: '', soll: false, max: false }
+function sollPruefen(ist, soll) {
+  const tag = tagSchluessel(Date.now())
+  if (gewarnt.tag !== tag) gewarnt = { tag, soll: false, max: false }
+  if (soll === null || !D.laufend || D.laufend.pauseSeit) return
+  if (!gewarnt.max && ist >= HOECHST_MS) { gewarnt.max = gewarnt.soll = true; meldung('10 Stunden erreicht – gesetzliche Höchstgrenze', 8000) }
+  else if (!gewarnt.soll && soll > 0 && ist >= soll) { gewarnt.soll = true; meldung(`Soll von ${dauer(soll)} h erreicht – alles darüber sind Überstunden`, 8000) }
+}
+function zeigeSoll() {
+  const box = $('solltage')
+  if (!box.children.length) WOCHENTAGE.forEach((n, i) => {
+    const l = document.createElement('label'); l.className = 'in'
+    l.innerHTML = `<span>${n}</span><input inputmode="decimal" autocomplete="off" placeholder="–" aria-label="Sollstunden ${n}">`
+    const f = l.querySelector('input')
+    f.onchange = () => {
+      const v = f.value.trim().replace(',', '.'), h = v === '' ? null : Number(v)
+      if (h !== null && (!Number.isFinite(h) || h < 0 || h > 24)) { meldung('Bitte Stunden zwischen 0 und 24 eintragen'); f.value = D.soll?.[i] == null ? '' : String(D.soll[i]).replace('.', ','); return }
+      const s = D.soll ? [...D.soll] : Array(7).fill(null)
+      s[i] = h; D.soll = s.some((x) => x !== null) ? s : null
+      gewarnt.soll = gewarnt.max = false
+      sichern(); alles()
+    }
+    box.appendChild(l)
+  })
+  ;[...box.querySelectorAll('input')].forEach((f, i) => {
+    if (document.activeElement !== f) { const h = D.soll?.[i]; f.value = h == null ? '' : String(h).replace('.', ',') }
+  })
 }
 
 /* ---------- Auswahlbalken ---------- */
@@ -163,7 +211,7 @@ function zeigeBalken() {
     } else if (n && !b) {
       const ms = heuteMs((e) => e.projektId === z.projektId && (k === 'projektId' || e.unterprojektId === z.unterprojektId))
       if (ms >= 60000) info = '· ' + dauer(ms) + ' h heute'
-      anteil = ms / (8 * 3600e3)
+      anteil = ms / (sollHeute() || 8 * 3600e3)
     }
     el.querySelector('.lab i').textContent = info
     fuellung[k] = Math.min(1, anteil)
@@ -594,9 +642,9 @@ function zeigeFuss() {
 
 /* ---------- Meldung ---------- */
 let mt
-function meldung(text) {
+function meldung(text, ms = 3000) {
   const t = $('toast'); t.textContent = text; t.classList.add('on')
-  clearTimeout(mt); mt = setTimeout(() => t.classList.toggle('on', false), 3000)
+  clearTimeout(mt); mt = setTimeout(() => t.classList.toggle('on', false), ms)
 }
 
 /* ---------- Flüssigkeit in den Balken (Füllstand siehe zeigeBalken) ---------- */
@@ -616,7 +664,7 @@ function fluessig(jetzt) {
 $('dial').onclick = umschalten
 function alles() {
   if (bearbeite && !bearbeitet()) bearbeite = null
-  zeigeKopf(); zeigeUhr(); zeigeBalken(); zeigeHeute(); zeigeOrte(); zeigeAuswertung(); zeigeFuss()
+  zeigeKopf(); zeigeUhr(); zeigeBalken(); zeigeHeute(); zeigeOrte(); zeigeSoll(); zeigeAuswertung(); zeigeFuss()
 }
 // Daten können sich in einem anderen Tab geändert haben (z. B. durch einen Kurzbefehl-Link)
 addEventListener('storage', (e) => { if (e.key === 'zeiterfassung.v1') { D = daten.laden(); alles() } })

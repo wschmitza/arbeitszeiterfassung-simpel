@@ -27,6 +27,7 @@ export function leer() {
     /** @type {Zuordnung} */ auswahl: { projektId: null, unterprojektId: null },
     /** @type {Ort[]} */ orte: [],
     auto: true,
+    /** @type {(number|null)[]|null} */ soll: null, // Sollstunden Mo…So; null = keine Sollzeit (z. B. freiberuflich)
     zeitraum: 'w0',
   }
 }

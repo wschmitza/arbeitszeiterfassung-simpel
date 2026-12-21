@@ -22,6 +22,13 @@ h2{margin:0;font-size:15px;font-weight:600}
 #head{display:flex;justify-content:space-between;align-items:center;padding:0 6px}
 #date{font-size:15px;font-weight:600}
 #sum{padding:6px 14px;border-radius:999px;font-size:13px;font-weight:600;font-variant-numeric:tabular-nums}
+#sum.ueber{color:var(--acc)}
+#soll .t{display:grid;gap:2px}
+#solltage{display:grid;grid-template-columns:repeat(7,1fr);gap:6px}
+#solltage label{border-radius:16px;padding:6px 2px 8px;display:grid;justify-items:center;gap:2px;font-size:12px;color:var(--mut)}
+#solltage input{width:100%;text-align:center;font-size:16px;font-weight:600;background:none;border:0;color:var(--ink);font-family:inherit;padding:2px 0;font-variant-numeric:tabular-nums}
+#solltage input:focus{outline:none}
+#solltage label:focus-within{box-shadow:inset 3px 3px 7px var(--dk),inset -3px -3px 7px var(--hl),0 0 0 2px var(--acc)}
 
 /* Zifferblatt = Start/Stopp */
 #dialwrap{display:grid;place-items:center;padding:4px 0;position:relative}
