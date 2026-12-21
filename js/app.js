@@ -428,6 +428,26 @@ for (const el of [$('sheet'), $('hilfe')]) {
     if (dy > Math.min(120, el.offsetHeight / 4) || schnell) blattZu()
   })
   el.addEventListener('touchcancel', () => { y0 = null; zurueck() })
+  // Griffzone oben: Zeigerereignisse mit touch-action:none – funktioniert auch, wenn iOS das Blatt sonst scrollen will
+  const g = el.querySelector('.griff')
+  let gy = null, gdy = 0, gspur = []
+  g.addEventListener('pointerdown', (e) => { gy = e.clientY; gdy = 0; gspur = []; g.setPointerCapture(e.pointerId); el.classList.add('zieht') })
+  g.addEventListener('pointermove', (e) => {
+    if (gy === null) return
+    gdy = Math.max(0, e.clientY - gy)
+    gspur.push([Date.now(), gdy]); if (gspur.length > 5) gspur.shift()
+    el.style.transform = `translate(-50%, ${gdy}px)`
+    $('veil').style.opacity = String(Math.max(0, 1 - gdy / el.offsetHeight))
+  })
+  const los = (abbruch) => {
+    if (gy === null) return
+    gy = null
+    const [t1, d1] = gspur[0] || [Date.now(), gdy], schnell = gdy > 30 && (gdy - d1) / Math.max(1, Date.now() - t1) > 0.4
+    zurueck()
+    if (!abbruch && (gdy > Math.min(100, el.offsetHeight / 5) || schnell)) blattZu()
+  }
+  g.addEventListener('pointerup', () => los(false))
+  g.addEventListener('pointercancel', () => los(true))
 }
 function zeigeBlatt(formularFuellen) {
   const z = ziel(), p = projekt(D, z.projektId)
@@ -745,6 +765,8 @@ function fluessig(jetzt) {
 }
 
 /* ---------- Start ---------- */
+// Versionsanzeige im Fuß (aus dem Service Worker), damit man sieht, ob ein Update angekommen ist
+fetch('sw.js', { cache: 'no-store' }).then((r) => r.text()).then((t) => { const m = t.match(/zeit-v(\d+)/); if (m) $('version').textContent = '· Version ' + m[1] }).catch(() => {})
 $('dial').onclick = umschalten
 function alles() {
   if (bearbeite && !bearbeitet()) bearbeite = null
