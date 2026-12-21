@@ -35,6 +35,7 @@ const nameVon = (k, id) => (k === 'projektId' ? projekt(D, id) : unterprojekt(D,
 /* ---------- Start / Stopp ---------- */
 function start(ort = null) {
   const jetzt = Date.now()
+  D.pause = null
   if (ort) D.auswahl = LEER() // automatisch: Zuordnung bleibt offen
   D.laufend = { id: neueId(), start: jetzt, ...D.auswahl, ort, gewaehlt: jetzt }
 }
@@ -50,7 +51,28 @@ function stopp(ende = Date.now()) {
   return true
 }
 function umschalten() {
-  if (D.laufend) { if (!stopp()) meldung('Unter einer Minute – verworfen') } else start()
+  if (D.pause) fortsetzen()
+  else if (D.laufend) { if (!stopp()) meldung('Unter einer Minute – verworfen') } else start()
+  sichern(); alles()
+}
+/* ---------- Pause ---------- */
+// Pause beendet den laufenden Eintrag und merkt sich Zuordnung und Ort; „Weiter“ beginnt einen neuen
+// Eintrag mit derselben Zuordnung. Die Pause selbst wird nicht als Arbeitszeit erfasst.
+function pausieren() {
+  const l = D.laufend; if (!l) return
+  const ok = stopp()
+  D.pause = { seit: Date.now(), projektId: l.projektId, unterprojektId: l.unterprojektId, ort: l.ort }
+  meldung(ok ? 'Pause – zum Fortsetzen auf „Weiter“' : 'Pause – Eintrag unter einer Minute verworfen')
+}
+function fortsetzen() {
+  const p = D.pause; if (!p) return
+  D.auswahl = { projektId: p.projektId, unterprojektId: p.unterprojektId }
+  start(); D.laufend.ort = p.ort
+  meldung('Weiter nach ' + dauer(Date.now() - p.seit) + ' h Pause')
+}
+$('pausebtn').onclick = () => {
+  if (D.laufend) pausieren()
+  else if (D.pause) { D.pause = null; meldung('Beendet') }
   sichern(); alles()
 }
 // Neue Auswahl während der Aufnahme: kurz nach Start/letzter Wahl oder solange offen → gilt für den
@@ -77,20 +99,29 @@ function auswahlUebernehmen() {
 const SYMBOL = {
   start: '<svg viewBox="0 0 24 24"><path d="M7 4.5v15l12-7.5z" fill="currentColor"/></svg>',
   stopp: '<svg viewBox="0 0 24 24"><rect x="5.5" y="5.5" width="13" height="13" rx="2.5" fill="currentColor"/></svg>',
+  pause: '<svg viewBox="0 0 24 24"><rect x="6" y="5" width="4.2" height="14" rx="1.6" fill="currentColor"/><rect x="13.8" y="5" width="4.2" height="14" rx="1.6" fill="currentColor"/></svg>',
   weg: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg>',
   kurzbefehl: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M13 3 5 14h6l-1 7 8-11h-6z"/></svg>',
 }
 function zeigeUhr() {
-  const l = D.laufend, ms = l ? Date.now() - l.start : 0, s = Math.floor(ms / 1000)
+  const l = D.laufend, p = !l && D.pause, ms = l ? Date.now() - l.start : p ? Date.now() - p.seit : 0, s = Math.floor(ms / 1000)
   $('tnum').textContent = `${Math.floor(s / 3600)}:${zwei(Math.floor(s / 60) % 60)}:${zwei(s % 60)}`
   $('dial').classList.toggle('run', !!l)
+  $('dial').classList.toggle('pause', !!p)
   const f = (ms / 3600e3) % 1 // eine Runde = eine Stunde
   $('hand').setAttribute('transform', `rotate(${f * 360} 100 100)`)
   const offen = l && !l.projektId
-  $('tsub').textContent = l ? (offen ? 'Projekt noch offen' : 'seit ' + uhr(l.start) + (l.ort ? ' · ' + l.ort : '')) : 'bereit'
+  $('tsub').textContent = p ? 'Pause seit ' + uhr(p.seit) : l ? (offen ? 'Projekt noch offen' : 'seit ' + uhr(l.start) + (l.ort ? ' · ' + l.ort : '')) : 'bereit'
   $('tsub').classList.toggle('open', !!offen)
-  $('tstate').innerHTML = l ? SYMBOL.stopp + 'Stopp' : SYMBOL.start + 'Start'
-  $('dial').setAttribute('aria-label', l ? 'Zeiterfassung stoppen, läuft seit ' + uhr(l.start) : 'Zeiterfassung starten')
+  $('tstate').innerHTML = p ? SYMBOL.start + 'Weiter' : l ? SYMBOL.stopp + 'Stopp' : SYMBOL.start + 'Start'
+  $('dial').setAttribute('aria-label', p ? 'Nach der Pause weiterarbeiten' : l ? 'Zeiterfassung stoppen, läuft seit ' + uhr(l.start) : 'Zeiterfassung starten')
+  const pb = $('pausebtn'), pz = p ? 'weg' : 'pause'
+  pb.hidden = !l && !p
+  if (pb.dataset.z !== pz) {
+    pb.dataset.z = pz
+    pb.innerHTML = p ? SYMBOL.stopp : SYMBOL.pause
+    pb.setAttribute('aria-label', p ? 'Pause beenden, nicht weiterarbeiten' : 'Pause')
+  }
 }
 
 /* ---------- Kopf ---------- */
@@ -419,7 +450,8 @@ function zeigeOrte() {
 }
 function ankunft(o, quelle) {
   drin.add(o?.id)
-  if (D.auto && !D.laufend) { start(o?.name || 'Ort'); sichern(); meldung(`Angekommen${o ? ' in ' + o.name : ''} – Zeit läuft`); alles() }
+  if (D.auto && D.pause) { fortsetzen(); sichern(); alles() } // zurück aus der Pause
+  else if (D.auto && !D.laufend) { start(o?.name || 'Ort'); sichern(); meldung(`Angekommen${o ? ' in ' + o.name : ''} – Zeit läuft`); alles() }
   else if (quelle === 'link' && !D.auto) meldung('Automatik ist aus – nicht gestartet')
   else zeigeOrte()
 }

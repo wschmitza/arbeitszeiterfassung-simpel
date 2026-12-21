@@ -24,6 +24,7 @@ export function leer() {
     /** @type {Unterprojekt[]} */ unterprojekte: [],
     /** @type {Eintrag[]} */ eintraege: [],
     /** @type {Laufend|null} */ laufend: null,
+    /** @type {(Zuordnung & {seit:number,ort:string|null})|null} */ pause: null, // unterbrochene Aufnahme, „Weiter“ setzt sie fort
     /** @type {Zuordnung} */ auswahl: { projektId: null, unterprojektId: null },
     /** @type {Ort[]} */ orte: [],
     auto: true,

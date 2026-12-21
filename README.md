@@ -11,11 +11,12 @@ Gemerkte Orte (z. B. das Büro) starten die Zeit bei Ankunft und stoppen sie bei
 | Was | Wie |
 |---|---|
 | Start/Stopp | Zifferblatt antippen. Der Zeiger macht eine Runde pro Stunde. |
+| Pause | Runder Knopf rechts unter dem Zifferblatt. Die Pause zählt nicht als Arbeitszeit; „Weiter“ setzt mit derselben Zuordnung fort, der Stopp-Knopf beendet ohne Weiterarbeiten. Bei Rückkehr an einen gemerkten Ort geht es automatisch weiter. |
 | Zuordnen | Pfeil oder Balken antippen blättert weiter, Wischen vor/zurück. |
 | Anlegen, bearbeiten, entfernen | Knopf „Projekt anlegen oder bearbeiten“: neues Projekt (Name, Kunde, Leistungszeitraum, Kontingent), Unterprojekt, gewähltes Projekt bearbeiten. Entfernen geht nur, solange keine Zeiten daran hängen. |
 | Kontingent | Feld unter den Balken: erfasst / Kontingent, Rest, Balken (ab 80 % orange Schrift, darüber gestreift). Antippen öffnet das Bearbeiten. Gezählt wird das ganze Projekt samt Unterprojekten im Leistungszeitraum. |
 | Eintrag ändern | Unter „Heute“ antippen: Zuordnung, Beginn/Ende, löschen. Offene Einträge früherer Tage stehen dort, bis sie zugeordnet sind. |
-| Vergessen zu starten | „+ Zeit nachtragen“, dann Zeiten einstellen. Überschneidungen werden angezeigt. |
+| Vergessen zu starten | „+ Zeit nachtragen“, dann Datum und Zeiten einstellen. Überschneidungen werden angezeigt. |
 | Auswertung | Woche, Monat oder Leistungszeitraum des gewählten Projekts (nur dessen Einträge) als PDF, Markdown oder CSV, mit Stand der Kontingente; auf dem iPhone über das Teilen-Menü (Dateien, Mail …). |
 | Sicherung | Am Seitenende als JSON-Datei speichern bzw. laden. Wird nach 14 Tagen ohne Sicherung orange. |
 | Hell/Dunkel | Folgt dem iPhone; der runde Knopf am Seitenende legt es fest. |
