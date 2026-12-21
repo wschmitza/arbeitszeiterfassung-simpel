@@ -398,7 +398,37 @@ function blattOeffnen(m) {
   document.body.classList.add('sheet')
   setTimeout(() => (modus === 'neuU' ? $('addin') : $('pname')).focus({ preventScroll: true }), 60)
 }
-function blattZu() { document.body.classList.toggle('sheet', false); document.body.classList.toggle('hilfe', false) }
+function blattZu() {
+  if (document.activeElement?.blur && $('sheet').contains(document.activeElement)) document.activeElement.blur()
+  document.body.classList.toggle('sheet', false); document.body.classList.toggle('hilfe', false)
+}
+// Nach unten wischen schließt das Blatt (nur wenn es ganz nach oben gescrollt ist)
+for (const el of [$('sheet'), $('hilfe')]) {
+  let y0 = null, dy = 0, spur = [] // spur: letzte Positionen für die Wischgeschwindigkeit
+  const zurueck = () => { el.classList.remove('zieht'); el.style.transform = ''; $('veil').style.opacity = '' }
+  el.addEventListener('touchstart', (e) => {
+    if (el.scrollTop > 0 || e.touches.length > 1) { y0 = null; return }
+    y0 = e.touches[0].clientY; dy = 0; spur = []
+  }, { passive: true })
+  el.addEventListener('touchmove', (e) => {
+    if (y0 === null) return
+    dy = e.touches[0].clientY - y0
+    spur.push([Date.now(), dy]); if (spur.length > 5) spur.shift()
+    if (dy <= 0) { if (el.classList.contains('zieht')) zurueck(); if (dy < -6) y0 = null; return } // nach oben: normal scrollen
+    e.preventDefault()
+    el.classList.add('zieht')
+    el.style.transform = `translate(-50%, ${dy}px)`
+    $('veil').style.opacity = String(Math.max(0, 1 - dy / el.offsetHeight))
+  }, { passive: false })
+  el.addEventListener('touchend', () => {
+    if (y0 === null) return
+    y0 = null
+    const [t1, d1] = spur[0] || [Date.now(), dy], schnell = dy > 40 && (dy - d1) / Math.max(1, Date.now() - t1) > 0.5
+    zurueck()
+    if (dy > Math.min(120, el.offsetHeight / 4) || schnell) blattZu()
+  })
+  el.addEventListener('touchcancel', () => { y0 = null; zurueck() })
+}
 function zeigeBlatt(formularFuellen) {
   const z = ziel(), p = projekt(D, z.projektId)
   if (modus !== 'neuP' && !p) modus = 'neuP'

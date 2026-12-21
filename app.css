@@ -176,6 +176,9 @@ footer{text-align:center;display:grid;gap:18px;justify-items:center}
 /* Kurzbefehl-Hilfe */
 #hilfe{position:fixed;left:50%;bottom:0;width:min(460px,100%);transform:translate(-50%,105%);visibility:hidden;transition:transform .4s cubic-bezier(.3,1.2,.4,1),visibility .4s;border-radius:36px 36px 0 0;padding:22px 18px calc(24px + env(safe-area-inset-bottom));z-index:6;display:grid;gap:12px;max-height:85vh;overflow:auto;font-size:14px}
 body.hilfe #veil{opacity:1;pointer-events:auto}body.hilfe #hilfe{transform:translate(-50%,0);visibility:visible}
+/* Griff oben am Blatt: nach unten wischen schließt */
+#sheet::before,#hilfe::before{content:'';position:absolute;top:9px;left:50%;width:40px;height:5px;margin-left:-20px;border-radius:3px;background:var(--mut);opacity:.35}
+#sheet.zieht,#hilfe.zieht{transition:none}
 #hilfe ol{margin:0;padding-left:20px;display:grid;gap:6px}
 .urlrow{display:flex;gap:8px;align-items:center;border-radius:999px;padding:6px 6px 6px 16px}
 .urlrow code{flex:1;font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
