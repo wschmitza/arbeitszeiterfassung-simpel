@@ -502,7 +502,12 @@ function entfernen(k, id, n) {
   if (k === 'projektId') blattZu(); else zeigeBlatt()
   sichern(); alles(); meldung(`„${n}“ entfernt`)
 }
-for (const b of $$('#lvl button')) b.onclick = () => { modus = b.dataset.m; zeigeBlatt(true); (modus === 'neuU' ? $('addin') : $('pname')).focus({ preventScroll: true }) }
+// Umschalten zwischen Neues Projekt / Unterprojekt / Bearbeiten öffnet bewusst keine Tastatur;
+// die kommt erst, wenn man in ein Feld tippt.
+for (const b of $$('#lvl button')) b.onclick = () => {
+  if ($('sheet').contains(document.activeElement)) document.activeElement.blur()
+  modus = b.dataset.m; zeigeBlatt(true)
+}
 $('newbtn').onclick = () => blattOeffnen('neuP')
 $('pweg').onclick = () => { const p = projekt(D, ziel().projektId); if (p) entfernen('projektId', p.id, p.name) }
 $('pform').onsubmit = (e) => {
