@@ -1,6 +1,6 @@
 // Auswertung: Zeiträume, CSV, Markdown, PDF (jsPDF, wird erst beim ersten PDF geladen).
-import { bezeichnung, namen, projekt, kunde, kontingentStand, tagBeginn, netto } from './daten.js'
-import { datum, dauer, dezimal, uhr, kw, tagSchluessel, mitternacht } from './format.js'
+import { bezeichnung, namen, projekt, kunde, kontingentStand, tagBeginn, netto, ueberstunden, kontostand, FREI } from './daten.js'
+import { datum, dauer, dezimal, uhr, kw, tagSchluessel, mitternacht, vorzeichen } from './format.js'
 
 export function zeitraeume(jetzt = new Date()) {
   const t = new Date(jetzt); t.setHours(0, 0, 0, 0)
@@ -53,7 +53,12 @@ export function bericht(d) {
     .map((id) => projekt(d, id)).filter((p) => p && (p.kontingent || p.von || p.bis))
     .sort((a, b) => a.name.localeCompare(b.name, 'de'))
     .map((p) => ({ p, kunde: kunde(d, p.kundeId)?.name ?? '', zeitraum: leistung(p), ...kontingentStand(d, p) }))
-  return { z, eintraege, zeilen, summe, offen, kontingente, letzterTag: new Date(+z.bis - 1) }
+  // Überstunden nur für Kalenderzeiträume (nicht für den projektbezogenen Leistungszeitraum)
+  const u = z.projektId ? null : ueberstunden(d, z.von, z.bis)
+  const frei = Object.entries(d.frei || {}).filter(([k]) => k >= tagSchluessel(z.von) && k < tagSchluessel(z.bis)).sort()
+    .map(([k, a]) => `${datum(tagBeginn(k))} ${FREI[a]}`)
+  const konto = u && { ...u, stand: kontostand(d), ab: d.konto.ab, frei }
+  return { z, eintraege, zeilen, summe, offen, kontingente, konto, letzterTag: new Date(+z.bis - 1) }
 }
 const tag = (s) => s.split('-').reverse().join('.')
 export const leistung = (p) => (p.von && p.bis ? `${tag(p.von)} – ${tag(p.bis)}` : p.von ? 'ab ' + tag(p.von) : p.bis ? 'bis ' + tag(p.bis) : '')
@@ -72,6 +77,12 @@ export function csv(d) {
     const [k, p, u] = e.projektId ? namen(d, e) : ['', 'nicht zugeordnet', '']
     zeilen.push([datum(e.start), uhr(e.start), uhr(e.ende), e.pause ? dauer(e.pause) : '', dauer(netto(e)), dezimal(netto(e)), q(p), q(u), q(k)].join(';'))
   }
+  if (b.konto) {
+    const k = b.konto
+    zeilen.push('', ['Überstunden', 'Soll', 'Ist', 'Saldo im Zeitraum', 'Kontostand gesamt'].join(';'),
+      ['ab ' + datum(tagBeginn(k.ab)), dauer(k.soll), dauer(k.ist), vorzeichen(k.saldo, '-'), vorzeichen(k.stand, '-')].join(';'))
+    if (k.frei.length) zeilen.push('Freie Tage;' + q(k.frei.join(', ')))
+  }
   // BOM, damit Excel die Umlaute erkennt
   return { name: dateiname(b, 'csv'), typ: 'text/csv', inhalt: '\uFEFF' + zeilen.join('\r\n') + '\r\n' }
 }
@@ -87,6 +98,12 @@ export function markdown(d) {
   if (b.kontingente.length) {
     md += `\n## Kontingente (Stand ${datum(Date.now())})\n\n| Projekt | Kunde | Leistungszeitraum | Kontingent | erfasst | Rest |\n|---|---|---|---:|---:|---:|\n`
     for (const k of b.kontingente) md += `| ${zelle(k.p.name)} | ${zelle(k.kunde)} | ${zelle(k.zeitraum)} | ${k.soll ? dauer(k.soll) : '–'} | ${dauer(k.ms)} | ${rest(k) || '–'} |\n`
+  }
+  if (b.konto) {
+    const k = b.konto
+    md += `\n## Überstunden (Konto ab ${datum(tagBeginn(k.ab))})\n\n| Soll | Ist | Saldo im Zeitraum | Kontostand gesamt |\n|---:|---:|---:|---:|\n`
+    md += `| ${dauer(k.soll)} | ${dauer(k.ist)} | ${vorzeichen(k.saldo)} | **${vorzeichen(k.stand)}** |\n`
+    if (k.frei.length) md += `\nFreie Tage: ${k.frei.join(', ')}\n`
   }
   md += `\n## Einträge\n\n| Datum | Zeit | Dauer | Zuordnung |\n|---|---|---:|---|\n`
   for (const e of b.eintraege) md += `| ${datum(e.start)} | ${zeit(e)} | ${dauer(netto(e))} | ${zelle(bezeichnung(d, e))} |\n`
@@ -147,6 +164,23 @@ export async function pdf(d) {
         { content: k.soll ? rest(k, '-') + ' h' : '–', styles: { textColor: k.soll && k.rest < 0 ? [217, 72, 15] : 0, fontStyle: 'bold' } }]),
       columnStyles: { 1: { cellWidth: 46 }, 2: { halign: 'right', cellWidth: 24 }, 3: { halign: 'right', cellWidth: 22 }, 4: { halign: 'right', cellWidth: 22 } },
     })
+  }
+  if (b.konto) {
+    const k = b.konto, r = { halign: 'right' }, y0 = doc.lastAutoTable.finalY + 12
+    doc.setFont('helvetica', 'bold').setFontSize(12).text('Überstunden', 18, y0)
+    doc.setFont('helvetica', 'normal').setFontSize(9).setTextColor(100).text(`Konto ab ${datum(tagBeginn(k.ab))}, Stand ${datum(Date.now())}`, 46, y0)
+    doc.setTextColor(0)
+    doc.autoTable({
+      ...tabelle, startY: y0 + 3,
+      head: [[{ content: 'Soll', styles: r }, { content: 'Ist', styles: r }, { content: 'Saldo im Zeitraum', styles: r }, { content: 'Kontostand gesamt', styles: r }]],
+      body: [[dauer(k.soll) + ' h', dauer(k.ist) + ' h', vorzeichen(k.saldo, '-') + ' h', { content: vorzeichen(k.stand, '-') + ' h', styles: { fontStyle: 'bold' } }]],
+      columnStyles: { 0: r, 1: r, 2: r, 3: r },
+    })
+    if (k.frei.length) {
+      const zeilen = doc.setFontSize(9).splitTextToSize('Freie Tage: ' + k.frei.join(', '), 174)
+      doc.setTextColor(100).text(zeilen, 18, doc.lastAutoTable.finalY + 5); doc.setTextColor(0)
+      doc.lastAutoTable.finalY += 3 + zeilen.length * 4
+    }
   }
   let y = doc.lastAutoTable.finalY + 12
   doc.setFont('helvetica', 'bold').setFontSize(12).text('Einträge', 18, y)

@@ -3,6 +3,8 @@
 // übergeordnete Element, Einträge mit Beginn/Ende. Ohne Sätze, Taktung, Tätigkeiten, Status, Rechnungen.
 // Gearbeitet wird projektbezogen: Ein Eintrag gehört zu Projekt (+ Unterprojekt); der Kunde hängt am Projekt.
 
+import { tagSchluessel } from './format.js'
+
 const SCHLUESSEL = 'zeiterfassung.v1'
 
 /**
@@ -27,6 +29,8 @@ export function leer() {
     /** @type {Zuordnung} */ auswahl: { projektId: null, unterprojektId: null },
     /** @type {Ort[]} */ orte: [],
     auto: true,
+    /** @type {{ab:string,start:number}|null} */ konto: null, // Überstundenkonto: Beginn 'JJJJ-MM-TT', Anfangssaldo in ms
+    /** @type {Object<string,'urlaub'|'krank'|'feiertag'>} */ frei: {}, // Tage ohne Soll, Schlüssel 'JJJJ-MM-TT'
     /** @type {(number|null)[]|null} */ soll: null, // Sollstunden Mo…So; null = keine Sollzeit (z. B. freiberuflich)
     zeitraum: 'w0',
   }
@@ -59,6 +63,8 @@ export function migrieren(d) {
     if (!('unterprojektId' in z)) z.unterprojektId = null
   }
   d.eintraege.forEach(fix); fix(d.laufend); fix(d.auswahl)
+  d.frei ??= {}; d.konto ??= null
+  if (d.soll?.some((h) => h) && !d.konto) d.konto = { ab: tagSchluessel(Date.now()), start: 0 } // Sollzeit ohne Konto (Vorversion)
   delete d.pause // kurzzeitige Vorversion der Pause (eigener Zustand statt Feld am Eintrag)
   for (const p of d.projekte) { p.kundeId ??= null; p.von ??= null; p.bis ??= null; p.kontingent ??= null }
   return d
@@ -114,6 +120,40 @@ export function bezeichnung(d, z) {
 export const pausenMs = (e, jetzt = Date.now()) => (e.pause || 0) + (e.pauseSeit ? jetzt - e.pauseSeit : 0)
 /** Arbeitszeit eines Eintrags ohne Pausen; beim laufenden bis jetzt. */
 export const netto = (e, jetzt = Date.now()) => (e.ende ?? jetzt) - e.start - pausenMs(e, jetzt)
+
+export const FREI = { urlaub: 'Urlaub', krank: 'krank', feiertag: 'Feiertag' }
+const hatSoll = (d) => !!d.soll?.some((h) => h)
+/** Sollzeit eines Tages in ms (freie Tage 0); null ohne eingestellte Sollzeit. */
+export function sollAm(d, t) {
+  if (!hatSoll(d)) return null
+  if (d.frei?.[tagSchluessel(t)]) return 0
+  return (d.soll[(new Date(t).getDay() + 6) % 7] || 0) * 3600e3
+}
+/**
+ * Überstunden im Zeitraum [von, bis), frühestens ab Kontobeginn und höchstens bis heute.
+ * Am laufenden Tag zählt nur Mehrarbeit über dem Soll – das Tagessoll wird erst nach Tagesende fällig,
+ * sonst stünde das Konto tagsüber im Minus. Ohne Sollzeit oder Konto: null.
+ */
+export function ueberstunden(d, von, bis, jetzt = Date.now()) {
+  if (!hatSoll(d) || !d.konto?.ab) return null
+  const heute = tagSchluessel(jetzt), ist = new Map()
+  const plus = (e) => { const k = tagSchluessel(e.start); ist.set(k, (ist.get(k) || 0) + netto(e, jetzt)) }
+  d.eintraege.forEach(plus); if (d.laufend) plus(d.laufend)
+  const tag = new Date(Math.max(+von, tagBeginn(d.konto.ab))); tag.setHours(0, 0, 0, 0)
+  const ende = Math.min(+bis, tagBeginn(heute) + 864e5)
+  let soll = 0, gearbeitet = 0, saldo = 0
+  for (; +tag < ende; tag.setDate(tag.getDate() + 1)) {
+    const k = tagSchluessel(tag), s = sollAm(d, tag), i = ist.get(k) || 0
+    gearbeitet += i
+    if (k === heute) { saldo += Math.max(0, i - s); soll += Math.min(s, i) } else { saldo += i - s; soll += s }
+  }
+  return { soll, ist: gearbeitet, saldo }
+}
+/** Kontostand gesamt: Anfangssaldo plus alle Tage seit Kontobeginn. */
+export function kontostand(d, jetzt = Date.now()) {
+  const u = ueberstunden(d, -Infinity, Infinity, jetzt)
+  return u && u.saldo + (d.konto.start || 0)
+}
 
 export const tagBeginn = (s) => { const [j, m, t] = s.split('-').map(Number); return +new Date(j, m - 1, t) }
 

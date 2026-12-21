@@ -1,7 +1,7 @@
 // Zeiterfassung – Oberfläche und Abläufe.
 import * as daten from './daten.js'
-import { bezeichnung, kunde, projekt, unterprojekt, unterprojekteVon, neueId, kontingentStand, tagBeginn, netto, pausenMs } from './daten.js'
-import { zwei, uhr, dauer, datum, kw, tagSchluessel, mitternacht } from './format.js'
+import { bezeichnung, kunde, projekt, unterprojekt, unterprojekteVon, neueId, kontingentStand, tagBeginn, netto, pausenMs, kontostand, ueberstunden, FREI } from './daten.js'
+import { zwei, uhr, dauer, datum, kw, tagSchluessel, mitternacht, vorzeichen, stundenLesen } from './format.js'
 import * as ausgabe from './export.js'
 
 const $ = (id) => document.getElementById(id)
@@ -178,6 +178,7 @@ function zeigeSoll() {
       if (h !== null && (!Number.isFinite(h) || h < 0 || h > 24)) { meldung('Bitte Stunden zwischen 0 und 24 eintragen'); f.value = D.soll?.[i] == null ? '' : String(D.soll[i]).replace('.', ','); return }
       const s = D.soll ? [...D.soll] : Array(7).fill(null)
       s[i] = h; D.soll = s.some((x) => x !== null) ? s : null
+      if (D.soll && !D.konto) D.konto = { ab: tagSchluessel(Date.now()), start: 0 } // Konto beginnt mit der ersten Sollzeit
       gewarnt.soll = gewarnt.max = false
       sichern(); alles()
     }
@@ -186,6 +187,56 @@ function zeigeSoll() {
   ;[...box.querySelectorAll('input')].forEach((f, i) => {
     if (document.activeElement !== f) { const h = D.soll?.[i]; f.value = h == null ? '' : String(h).replace('.', ',') }
   })
+  // Überstundenkonto und freie Tage
+  const aktiv = !!D.soll && !!D.konto
+  $('kontobox').hidden = !aktiv
+  if (!aktiv) return
+  const st = kontostand(D), w = $('kstandwert')
+  w.textContent = vorzeichen(st) + ' h'; w.classList.toggle('plus', Math.round(st / 60000) > 0)
+  if (document.activeElement !== $('kab')) { $('kab').value = D.konto.ab; $('kab').max = tagSchluessel(Date.now()) }
+  if (document.activeElement !== $('kstart')) $('kstart').value = D.konto.start ? vorzeichen(D.konto.start) : ''
+  for (const b of $$('#fart button')) b.setAttribute('aria-pressed', b.dataset.a === freiArt)
+  const ul = $('freiliste'); ul.innerHTML = ''
+  for (const r of freiBereiche().slice(0, 12)) {
+    const li = document.createElement('li'), x = document.createElement('button')
+    li.innerHTML = '<b></b><span></span>'
+    li.querySelector('b').textContent = r.von === r.bis ? datum(tagBeginn(r.von)) : `${datum(tagBeginn(r.von))} – ${datum(tagBeginn(r.bis))}`
+    li.querySelector('span').textContent = FREI[r.art]
+    x.innerHTML = SYMBOL.weg; x.className = 'upS'; x.setAttribute('aria-label', 'Freie Tage entfernen')
+    x.onclick = () => { for (const k of r.tage) delete D.frei[k]; sichern(); alles() }
+    li.appendChild(x); ul.appendChild(li)
+  }
+}
+/** Freie Tage zu Bereichen gleicher Art zusammengefasst, neueste zuerst. */
+function freiBereiche() {
+  const tage = Object.keys(D.frei || {}).sort(), out = []
+  for (const k of tage) {
+    const r = out[out.length - 1], art = D.frei[k]
+    if (r && r.art === art && tagSchluessel(tagBeginn(r.bis) + 864e5 + 3600e3) === k) { r.bis = k; r.tage.push(k) }
+    else out.push({ von: k, bis: k, art, tage: [k] })
+  }
+  return out.reverse()
+}
+let freiArt = 'urlaub'
+for (const b of $$('#fart button')) b.onclick = () => { freiArt = b.dataset.a; zeigeSoll() }
+$('fok').onclick = () => {
+  const von = $('fvon').value, bis = $('fbis').value || von
+  if (!von) return meldung('Bitte ein Datum wählen')
+  if (bis < von) return meldung('„bis“ liegt vor „von“')
+  const t = new Date(tagBeginn(von)); let n = 0
+  for (; tagSchluessel(t) <= bis && n < 366; t.setDate(t.getDate() + 1), n++) D.frei[tagSchluessel(t)] = freiArt
+  $('fvon').value = $('fbis').value = ''
+  sichern(); alles(); meldung(`${n} ${n === 1 ? 'Tag' : 'Tage'} als ${FREI[freiArt]} eingetragen`)
+}
+$('kab').onchange = () => {
+  const v = $('kab').value
+  if (!v || v > tagSchluessel(Date.now())) { meldung('Beginn darf nicht in der Zukunft liegen'); $('kab').value = D.konto.ab; return }
+  D.konto.ab = v; sichern(); alles()
+}
+$('kstart').onchange = () => {
+  const ms = stundenLesen($('kstart').value)
+  if (ms === null) { meldung('Anfangssaldo z. B. als 3:30, -1:15 oder 2,5'); $('kstart').value = D.konto.start ? vorzeichen(D.konto.start) : ''; return }
+  D.konto.start = ms; $('kstart').value = ms ? vorzeichen(ms) : ''; sichern(); alles()
 }
 
 /* ---------- Auswahlbalken ---------- */
@@ -582,6 +633,9 @@ function zeigeAuswertung() {
   const r = ausgabe.bericht(D), x = $('xsum')
   x.textContent = `${datum(r.z.von)} – ${datum(r.letzterTag)} · ${r.eintraege.length} ${r.eintraege.length === 1 ? "Eintrag" : "Einträge"} · ${dauer(r.summe)} h`
   if (r.offen) { const o = document.createElement('span'); o.style.cssText = 'color:var(--acc);font-weight:600'; o.textContent = ` · ${dauer(r.offen)} h offen`; x.appendChild(o) }
+  const k = $('xkonto')
+  k.hidden = !r.konto
+  if (r.konto) k.innerHTML = `Überstunden im Zeitraum <b>${vorzeichen(r.konto.saldo)} h</b> · Konto gesamt <b>${vorzeichen(r.konto.stand)} h</b>`
 }
 async function exportieren(art) {
   if (!ausgabe.bericht(D).eintraege.length) return meldung('Keine Einträge in diesem Zeitraum')

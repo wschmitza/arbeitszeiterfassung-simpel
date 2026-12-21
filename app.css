@@ -28,6 +28,22 @@ h2{margin:0;font-size:15px;font-weight:600}
 #solltage label{border-radius:16px;padding:6px 2px 8px;display:grid;justify-items:center;gap:2px;font-size:12px;color:var(--mut)}
 #solltage input{width:100%;text-align:center;font-size:16px;font-weight:600;background:none;border:0;color:var(--ink);font-family:inherit;padding:2px 0;font-variant-numeric:tabular-nums}
 #solltage input:focus{outline:none}
+#kontobox{display:grid;gap:12px}
+#kontobox[hidden]{display:none}
+.kstand{display:flex;justify-content:space-between;align-items:baseline;font-size:15px}
+.kstand b{font-size:20px;font-variant-numeric:tabular-nums}
+.kstand b.plus{color:var(--acc)}
+.freiart{display:flex;gap:10px;align-items:center}
+.freiart .seg{flex:1}
+#fart{grid-template-columns:repeat(3,1fr);gap:4px;padding:6px}
+#fart button{padding:10px 2px}
+#fok{border-radius:999px;padding:12px 16px;font-weight:600;background:linear-gradient(90deg,var(--acc),var(--acc2));color:#fff;flex:none}
+#freiliste{list-style:none;margin:0;padding:0;display:grid;gap:6px}
+#freiliste li{display:grid;grid-template-columns:1fr auto auto;gap:12px;align-items:center;font-size:14px;padding:2px 6px}
+#freiliste li span{color:var(--mut)}
+#freiliste button{width:32px;height:32px;border-radius:50%;display:grid;place-items:center;color:var(--mut)}
+#freiliste button svg{width:14px;height:14px}
+#xkonto b{color:var(--ink)}
 #solltage label:focus-within{box-shadow:inset 3px 3px 7px var(--dk),inset -3px -3px 7px var(--hl),0 0 0 2px var(--acc)}
 
 /* Zifferblatt = Start/Stopp */

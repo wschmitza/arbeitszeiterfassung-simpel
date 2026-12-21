@@ -91,14 +91,29 @@
 </section>
 
 <section id="soll" class="card up" aria-label="Sollarbeitszeit">
-  <div class="t"><h2>Sollarbeitszeit</h2><span class="mut">Stunden pro Tag, leer = frei. Hinweis, wenn das Soll erreicht ist und bei 10 h.</span></div>
+  <div class="t"><h2>Sollarbeitszeit</h2><span class="mut">Stunden pro Tag, leer = frei. Hinweis, wenn das Soll erreicht ist und bei 10 h; Überstunden werden gezählt.</span></div>
   <div id="solltage"></div>
+  <div id="kontobox" hidden>
+    <div class="kstand"><span>Überstundenkonto</span><b id="kstandwert">+0:00 h</b></div>
+    <div class="fl2">
+      <label class="fl in"><span>Konto ab</span><input type="date" id="kab"></label>
+      <label class="fl in"><span>Anfangssaldo (h)</span><input id="kstart" autocomplete="off" placeholder="z. B. 3:30 oder -1:15" enterkeyhint="done"></label>
+    </div>
+    <div class="t"><h2>Freie Tage</h2><span class="mut">Urlaub, Krankheit, Feiertag: an diesen Tagen gilt kein Soll.</span></div>
+    <div class="fl2">
+      <label class="fl in"><span>von</span><input type="date" id="fvon"></label>
+      <label class="fl in"><span>bis (optional)</span><input type="date" id="fbis"></label>
+    </div>
+    <div class="freiart"><div class="seg in" id="fart"><button data-a="urlaub" aria-pressed="true">Urlaub</button><button data-a="krank">krank</button><button data-a="feiertag">Feiertag</button></div><button id="fok" class="go">Eintragen</button></div>
+    <ul id="freiliste"></ul>
+  </div>
 </section>
 
 <section id="export" class="card up" aria-label="Auswertung">
   <h2>Auswertung</h2>
   <div class="seg in" id="range"></div>
   <div id="xsum" class="mut">–</div>
+  <div id="xkonto" class="mut" hidden></div>
   <div class="xbtns">
     <button id="xpdf"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"/></svg>PDF</button>
     <button id="xmd" class="upS">MD</button>
