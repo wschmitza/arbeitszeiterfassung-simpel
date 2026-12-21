@@ -20,7 +20,6 @@ let D = daten.laden()
 function sichern() {
   if (!daten.speichern(D)) meldung('Speichern fehlgeschlagen – Speicher voll?')
 }
-sichern() // ggf. umgestellte ältere Daten gleich festhalten
 
 /* ---------- Ziel der Balken ---------- */
 // Normalerweise die Auswahl für den nächsten/laufenden Eintrag; beim Bearbeiten der gewählte Eintrag.

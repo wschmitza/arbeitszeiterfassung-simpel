@@ -65,7 +65,11 @@ export function migrieren(d) {
 export function laden() {
   try {
     const d = JSON.parse(localStorage.getItem(SCHLUESSEL) || 'null')
-    if (gueltig(d)) return migrieren({ ...leer(), ...d })
+    if (gueltig(d)) {
+      const vorher = JSON.stringify(d), neu = migrieren({ ...leer(), ...d })
+      if (JSON.stringify(neu) !== vorher) speichern(neu) // nur umgestellte Daten zurückschreiben, nie leere
+      return neu
+    }
   } catch {}
   return leer()
 }
