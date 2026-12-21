@@ -200,7 +200,8 @@ function zeigeBearbeiten() {
   $('edittxt').textContent = lauf ? 'Laufender Eintrag' : `Eintrag vom ${new Date(b.start).toLocaleDateString('de-DE', { weekday: 'short', day: 'numeric', month: 'numeric' })}`
   if (document.activeElement !== $('evon')) $('evon').value = uhr(b.start)
   if (document.activeElement !== $('ebis') && !lauf) $('ebis').value = uhr(b.ende)
-  $('ebislab').hidden = lauf
+  $('ebislab').hidden = $('edatlab').hidden = lauf
+  if (document.activeElement !== $('edatum')) { $('edatum').value = tagSchluessel(b.start); $('edatum').max = tagSchluessel(Date.now()) }
   const ende = lauf ? Date.now() : b.ende
   const ueber = D.eintraege.filter((e) => e !== b && e.start < ende && e.ende > b.start)
   $('edauer').textContent = 'Dauer ' + dauer(ende - b.start) + ' h' + (ueber.length ? ` · überschneidet ${ueber.map((e) => uhr(e.start) + '–' + uhr(e.ende)).join(', ')}` : '')
@@ -220,6 +221,14 @@ function zeitGeaendert() {
   b.start = von; if (!lauf) b.ende = bis
   sichern(); alles()
 }
+// Anderer Tag: Uhrzeiten und Dauer bleiben, der Eintrag wandert auf das gewählte Datum.
+$('edatum').onchange = () => {
+  const b = bearbeitet(); if (!b || bearbeite === 'laufend' || !$('edatum').value) return
+  const [j, m, t] = $('edatum').value.split('-').map(Number), alt = new Date(b.start)
+  const start = +new Date(j, m - 1, t, alt.getHours(), alt.getMinutes()), ende = start + (b.ende - b.start)
+  if (ende > Date.now() + 60e3) { meldung('Ende liegt in der Zukunft'); $('edatum').value = tagSchluessel(b.start); return }
+  b.start = start; b.ende = ende; sichern(); alles()
+}
 $('evon').onchange = zeitGeaendert
 $('ebis').onchange = zeitGeaendert
 $('eloeschen').onclick = () => {
@@ -227,14 +236,18 @@ $('eloeschen').onclick = () => {
   if (bearbeite === 'laufend') D.laufend = null; else D.eintraege = D.eintraege.filter((e) => e !== b)
   bearbeite = null; sichern(); alles(); meldung('Eintrag gelöscht')
 }
-$('editdone').onclick = () => { bearbeite = null; alles() }
+$('editdone').onclick = () => {
+  const b = bearbeitet(), frueher = b && bearbeite !== 'laufend' && tagSchluessel(b.start) !== tagSchluessel(Date.now())
+  bearbeite = null; alles()
+  if (frueher && b.projektId) meldung(`Gespeichert für ${new Date(b.start).toLocaleDateString('de-DE', { weekday: 'short', day: 'numeric', month: 'numeric' })} – zu sehen in der Auswertung`)
+}
 $('nachtragen').onclick = () => {
   const ende = Math.floor(Date.now() / 60e3) * 60e3, start = Math.max(+mitternacht(ende), ende - 3600e3)
   const e = { id: neueId(), start, ende, ...LEER(), ort: null }
   if (ende - start < MIN_EINTRAG_MS) return meldung('Kurz nach Mitternacht – bitte später nachtragen')
   D.eintraege.push(e); bearbeite = e.id; sichern(); alles()
   $('picks').scrollIntoView({ behavior: ruhig ? 'auto' : 'smooth', block: 'start' })
-  meldung('Zeiten und Zuordnung einstellen, dann „Fertig“')
+  meldung('Datum, Zeiten und Zuordnung einstellen, dann „Fertig“')
 }
 
 /* ---------- Projekt anlegen/bearbeiten, Unterprojekt anlegen/umbenennen, entfernen ---------- */
@@ -337,7 +350,7 @@ document.addEventListener('keydown', (e) => { if (e.key === 'Escape') blattZu() 
 function zeigeHeute() {
   const ul = $('log'); ul.innerHTML = ''
   const heute = tagSchluessel(Date.now())
-  const zeilen = D.eintraege.filter((e) => tagSchluessel(e.start) === heute || !e.projektId) // offene früherer Tage bleiben sichtbar
+  const zeilen = D.eintraege.filter((e) => tagSchluessel(e.start) === heute || !e.projektId || e.id === bearbeite) // offene und gerade bearbeitete früherer Tage bleiben sichtbar
     .map((e) => ({ ...e, frueher: tagSchluessel(e.start) !== heute }))
   if (D.laufend) zeilen.push({ ...D.laufend, ende: null, lauf: true })
   zeilen.sort((a, b) => b.start - a.start)
