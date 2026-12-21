@@ -2,10 +2,7 @@
 --bg:light-dark(#DFE5E0,#22252D);--ink:light-dark(#1E2722,#DDE1E8);--mut:light-dark(#6F7C72,#8A919C);
 --dk:light-dark(rgba(150,165,154,.75),rgba(6,7,10,.85));--hl:light-dark(rgba(255,255,255,.95),rgba(255,255,255,.06));
 --well:light-dark(#D3DAD5,#1C1F26);--chip:light-dark(#C6CFC8,#2E323C);--line:light-dark(#9AA69D,#474D59);
-/* Akzentfarbe: Amber (wie der iOS-Timer) als Standard, Rot per Knopf im Fuß umschaltbar.
-   --acc Flächen/Punkt, --acc2 heller Verlauf, --acct Text auf hellem Grund, --warn Warntext, --lq1/--lq2 Füllung der Balken */
---acc:light-dark(#FF9500,#FF9F0A);--acc2:light-dark(#FFB340,#FFC266);--acct:light-dark(#B86E00,#FFB340);--warn:light-dark(#B35400,#FF9F0A);--lq1:#FFC266;--lq2:#FF9500}
-:root[data-akzent=rot]{--acc:#FF6A3D;--acc2:#FF9466;--acct:#FF6A3D;--warn:#D9480F;--lq1:#FF9466;--lq2:#FF5527}
+--acc:#FF6A3D;--acc2:#FF9466}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 [hidden]{display:none!important}
 *{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
@@ -25,7 +22,7 @@ h2{margin:0;font-size:15px;font-weight:600}
 #head{display:flex;justify-content:space-between;align-items:center;padding:0 6px}
 #date{font-size:15px;font-weight:600}
 #sum{padding:6px 14px;border-radius:999px;font-size:13px;font-weight:600;font-variant-numeric:tabular-nums}
-#sum.ueber{color:var(--acct)}
+#sum.ueber{color:var(--acc)}
 #soll .t{display:grid;gap:2px}
 #solltage{display:grid;grid-template-columns:repeat(7,1fr);gap:6px}
 #solltage label{border-radius:16px;padding:6px 2px 8px;display:grid;justify-items:center;gap:2px;font-size:12px;color:var(--mut)}
@@ -35,7 +32,7 @@ h2{margin:0;font-size:15px;font-weight:600}
 #kontobox[hidden]{display:none}
 .kstand{display:flex;justify-content:space-between;align-items:baseline;font-size:15px}
 .kstand b{font-size:20px;font-variant-numeric:tabular-nums}
-.kstand b.plus{color:var(--acct)}
+.kstand b.plus{color:var(--acc)}
 .freiart{display:flex;gap:10px;align-items:center}
 .freiart .seg{flex:1}
 #fart{grid-template-columns:repeat(3,1fr);gap:4px;padding:6px}
@@ -65,7 +62,7 @@ h2{margin:0;font-size:15px;font-weight:600}
 #tstate svg{width:14px;height:14px}
 #dial.run #tstate{background:linear-gradient(90deg,var(--acc),var(--acc2));color:#fff;box-shadow:none}
 #tsub{max-width:190px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-#tsub.open{color:var(--acct);font-weight:600}
+#tsub.open{color:var(--acc);font-weight:600}
 
 /* Auswahlbalken */
 #picks{display:grid;gap:16px}
@@ -127,7 +124,7 @@ body.editing .pick{outline:2px solid var(--acc);outline-offset:-2px}
 #log button[aria-current=true]{background:var(--well)}
 #log .tm{font-variant-numeric:tabular-nums;color:var(--mut);flex:none;width:88px}
 #log .w{flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-#log .w.open{color:var(--acct);font-weight:600}
+#log .w.open{color:var(--acc);font-weight:600}
 #log .d{font-variant-numeric:tabular-nums;font-weight:600}
 
 /* Export */
@@ -156,7 +153,6 @@ body.sheet #veil{opacity:1;pointer-events:auto}body.sheet #sheet{transform:trans
 footer{text-align:center;display:grid;gap:18px;justify-items:center}
 #theme{width:34px;height:34px;border-radius:50%;padding:0;background:linear-gradient(90deg,#fff 50%,#15171c 50%);border:2px solid var(--bg);transition:transform .5s cubic-bezier(.5,1.6,.4,1)}
 :root[data-theme=dark] #theme{transform:rotate(180deg)}
-#akzent{width:34px;height:34px;border-radius:50%;padding:0;background:var(--acc);border:2px solid var(--bg)}
 @media (prefers-color-scheme:dark){:root:not([data-theme=light]) #theme{transform:rotate(180deg)}}
 
 @media (max-width:360px){main{gap:18px}.nx,#pin{width:58px;height:58px}.well{height:60px;padding:0 18px}.well .val{font-size:17px}}
@@ -173,7 +169,7 @@ footer{text-align:center;display:grid;gap:18px;justify-items:center}
 #editpanel input[type=number]{border-radius:14px;padding:8px 10px;font-size:16px;width:64px;text-align:right;background:var(--bg);box-shadow:4px 4px 9px var(--dk),-4px -4px 9px var(--hl);color:var(--ink);font-family:inherit}
 #editpanel .aktionen{display:flex;justify-content:space-between;align-items:center}
 .link{background:none;padding:0;color:var(--mut);font-size:13px;text-decoration:underline}
-.link.warn{color:var(--warn)}
+.link.warn{color:#D9480F}
 #nachtragen{justify-self:start}
 .leer{color:var(--mut);font-size:14px;padding:8px 6px}
 
@@ -194,7 +190,6 @@ body.hilfe #veil{opacity:1;pointer-events:auto}body.hilfe #hilfe{transform:trans
 .mini.sc svg{width:18px;height:18px}
 
 /* Fuß */
-footer .knoepfe{display:flex;gap:14px}
 footer .links{display:flex;gap:14px;justify-content:center;flex-wrap:wrap}
 
 /* Stundenkontingent und Leistungszeitraum des gewählten Projekts */
@@ -205,9 +200,9 @@ footer .links{display:flex;gap:14px;justify-content:center;flex-wrap:wrap}
 #kstand{color:var(--ink);font-weight:600}
 .kbar{height:12px;border-radius:999px;background:var(--bg);box-shadow:inset 3px 3px 6px var(--dk),inset -3px -3px 6px var(--hl);overflow:hidden}
 .kbar i{display:block;height:100%;width:0;border-radius:999px;background:linear-gradient(90deg,var(--acc2),var(--acc));transition:width .6s cubic-bezier(.3,1.2,.4,1)}
-#kont.knapp #krest{color:var(--acct);font-weight:600}
+#kont.knapp #krest{color:var(--acc);font-weight:600}
 #kont.ueber .kbar i{background:repeating-linear-gradient(135deg,#D9480F 0 8px,var(--acc) 8px 16px)}
-#kont.ueber #krest,#kont .warnt{color:var(--warn);font-weight:600}
+#kont.ueber #krest,#kont .warnt{color:#D9480F;font-weight:600}
 #kont.ohne .kbar{display:none}
 
 /* Projekt anlegen / bearbeiten */
