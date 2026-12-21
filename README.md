@@ -11,7 +11,7 @@ Gemerkte Orte (z. B. das Büro) starten die Zeit bei Ankunft und stoppen sie bei
 | Was | Wie |
 |---|---|
 | Start/Stopp | Zifferblatt antippen. Der Zeiger macht eine Runde pro Stunde. |
-| Pause | Runder Knopf rechts unter dem Zifferblatt. Die Pause zählt nicht als Arbeitszeit; „Weiter“ setzt mit derselben Zuordnung fort, der Stopp-Knopf beendet ohne Weiterarbeiten. Bei Rückkehr an einen gemerkten Ort geht es automatisch weiter. |
+| Pause | Runder Knopf rechts unter dem Zifferblatt. Der Eintrag bleibt einer; die Pausenzeit wird abgezogen und in Liste und Export ausgewiesen. „Weiter“ setzt fort, der Stopp-Knopf in der Pause beendet (Ende = Pausenbeginn). Beim Bearbeiten/Nachtragen lässt sich die Pause in Minuten eintragen. Bei Rückkehr an einen gemerkten Ort geht es automatisch weiter. |
 | Zuordnen | Pfeil oder Balken antippen blättert weiter, Wischen vor/zurück. |
 | Anlegen, bearbeiten, entfernen | Knopf „Projekt anlegen oder bearbeiten“: neues Projekt (Name, Kunde, Leistungszeitraum, Kontingent), Unterprojekt, gewähltes Projekt bearbeiten. Entfernen geht nur, solange keine Zeiten daran hängen. |
 | Kontingent | Feld unter den Balken: erfasst / Kontingent, Rest, Balken (ab 80 % orange Schrift, darüber gestreift). Antippen öffnet das Bearbeiten. Gezählt wird das ganze Projekt samt Unterprojekten im Leistungszeitraum. |

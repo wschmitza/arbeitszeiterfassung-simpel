@@ -11,8 +11,8 @@ const SCHLUESSEL = 'zeiterfassung.v1'
  *   von/bis: Leistungszeitraum als 'JJJJ-MM-TT' (je optional), kontingent: Stunden (optional)
  * @typedef {{id:string,projektId:string,name:string}} Unterprojekt
  * @typedef {{projektId:string|null,unterprojektId:string|null}} Zuordnung
- * @typedef {Zuordnung & {id:string,start:number,ende:number,ort:string|null}} Eintrag   Zeiten in ms seit 1970
- * @typedef {Zuordnung & {id:string,start:number,ort:string|null,gewaehlt:number}} Laufend
+ * @typedef {Zuordnung & {id:string,start:number,ende:number,ort:string|null,pause?:number}} Eintrag   Zeiten in ms seit 1970; pause: abzuziehende Pausen in ms
+ * @typedef {Zuordnung & {id:string,start:number,ort:string|null,gewaehlt:number,pause?:number,pauseSeit?:number|null}} Laufend   pauseSeit: gerade in Pause
  * @typedef {{id:string,name:string,lat:number,lon:number,radius:number}} Ort
  */
 
@@ -24,7 +24,6 @@ export function leer() {
     /** @type {Unterprojekt[]} */ unterprojekte: [],
     /** @type {Eintrag[]} */ eintraege: [],
     /** @type {Laufend|null} */ laufend: null,
-    /** @type {(Zuordnung & {seit:number,ort:string|null})|null} */ pause: null, // unterbrochene Aufnahme, „Weiter“ setzt sie fort
     /** @type {Zuordnung} */ auswahl: { projektId: null, unterprojektId: null },
     /** @type {Ort[]} */ orte: [],
     auto: true,
@@ -59,6 +58,7 @@ export function migrieren(d) {
     if (!('unterprojektId' in z)) z.unterprojektId = null
   }
   d.eintraege.forEach(fix); fix(d.laufend); fix(d.auswahl)
+  delete d.pause // kurzzeitige Vorversion der Pause (eigener Zustand statt Feld am Eintrag)
   for (const p of d.projekte) { p.kundeId ??= null; p.von ??= null; p.bis ??= null; p.kontingent ??= null }
   return d
 }
@@ -109,6 +109,11 @@ export function bezeichnung(d, z) {
 }
 
 /** Datum 'JJJJ-MM-TT' → Zeitpunkt (Tagesbeginn, lokale Zeit). */
+/** Pausen eines Eintrags in ms (beim laufenden einschließlich einer gerade laufenden Pause). */
+export const pausenMs = (e, jetzt = Date.now()) => (e.pause || 0) + (e.pauseSeit ? jetzt - e.pauseSeit : 0)
+/** Arbeitszeit eines Eintrags ohne Pausen; beim laufenden bis jetzt. */
+export const netto = (e, jetzt = Date.now()) => (e.ende ?? jetzt) - e.start - pausenMs(e, jetzt)
+
 export const tagBeginn = (s) => { const [j, m, t] = s.split('-').map(Number); return +new Date(j, m - 1, t) }
 
 /**
@@ -119,9 +124,9 @@ export function kontingentStand(d, p, jetzt = Date.now()) {
   const ab = p.von ? tagBeginn(p.von) : -Infinity
   const bis = p.bis ? tagBeginn(p.bis) + 864e5 : Infinity // bis einschließlich dieses Tages
   let ms = 0
-  for (const e of d.eintraege) if (e.projektId === p.id && e.start >= ab && e.start < bis) ms += e.ende - e.start
+  for (const e of d.eintraege) if (e.projektId === p.id && e.start >= ab && e.start < bis) ms += netto(e)
   const l = d.laufend
-  if (l && l.projektId === p.id && l.start < bis && jetzt > ab) ms += Math.min(jetzt, bis) - Math.max(l.start, ab)
+  if (l && l.projektId === p.id && l.start < bis && jetzt > ab) ms += Math.max(0, Math.min(jetzt, bis) - Math.max(l.start, ab) - pausenMs(l, jetzt))
   const soll = p.kontingent ? p.kontingent * 3600e3 : null
   return {
     ms, soll,

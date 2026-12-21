@@ -1,5 +1,5 @@
 // Auswertung: Zeiträume, CSV, Markdown, PDF (jsPDF, wird erst beim ersten PDF geladen).
-import { bezeichnung, namen, projekt, kunde, kontingentStand, tagBeginn } from './daten.js'
+import { bezeichnung, namen, projekt, kunde, kontingentStand, tagBeginn, netto } from './daten.js'
 import { datum, dauer, dezimal, uhr, kw, tagSchluessel, mitternacht } from './format.js'
 
 export function zeitraeume(jetzt = new Date()) {
@@ -38,7 +38,7 @@ export function bericht(d) {
   const gruppen = new Map()
   let summe = 0, offen = 0
   for (const e of eintraege) {
-    const ms = e.ende - e.start
+    const ms = netto(e)
     summe += ms
     if (!e.projektId) offen += ms
     const [k, p, u] = e.projektId ? namen(d, e) : ['', 'nicht zugeordnet', '']
@@ -62,13 +62,15 @@ const rest = (k, minus = '−') => (k.soll === null ? '' : k.rest >= 0 ? dauer(k
 const sauber = (s) => s.normalize('NFC').replace(/[^\p{L}\p{N}]+/gu, '-').replace(/^-|-$/g, '').slice(0, 40)
 const dateiname = (b, endung) => `Arbeitszeiten_${b.z.datei ? sauber(b.z.datei) + '_' : ''}${tagSchluessel(b.z.von)}_bis_${tagSchluessel(b.letzterTag)}.${endung}`
 
+const zeit = (e) => `${uhr(e.start)}–${uhr(e.ende)}` + (e.pause ? ` (Pause ${dauer(e.pause)})` : '')
+
 export function csv(d) {
   const b = bericht(d)
   const q = (v) => '"' + String(v).replace(/"/g, '""') + '"'
-  const zeilen = [['Datum', 'Beginn', 'Ende', 'Dauer (h:mm)', 'Dauer (Std.)', 'Projekt', 'Unterprojekt', 'Kunde'].join(';')]
+  const zeilen = [['Datum', 'Beginn', 'Ende', 'Pause (h:mm)', 'Dauer (h:mm)', 'Dauer (Std.)', 'Projekt', 'Unterprojekt', 'Kunde'].join(';')]
   for (const e of b.eintraege) {
     const [k, p, u] = e.projektId ? namen(d, e) : ['', 'nicht zugeordnet', '']
-    zeilen.push([datum(e.start), uhr(e.start), uhr(e.ende), dauer(e.ende - e.start), dezimal(e.ende - e.start), q(p), q(u), q(k)].join(';'))
+    zeilen.push([datum(e.start), uhr(e.start), uhr(e.ende), e.pause ? dauer(e.pause) : '', dauer(netto(e)), dezimal(netto(e)), q(p), q(u), q(k)].join(';'))
   }
   // BOM, damit Excel die Umlaute erkennt
   return { name: dateiname(b, 'csv'), typ: 'text/csv', inhalt: '\uFEFF' + zeilen.join('\r\n') + '\r\n' }
@@ -87,7 +89,7 @@ export function markdown(d) {
     for (const k of b.kontingente) md += `| ${zelle(k.p.name)} | ${zelle(k.kunde)} | ${zelle(k.zeitraum)} | ${k.soll ? dauer(k.soll) : '–'} | ${dauer(k.ms)} | ${rest(k) || '–'} |\n`
   }
   md += `\n## Einträge\n\n| Datum | Zeit | Dauer | Zuordnung |\n|---|---|---:|---|\n`
-  for (const e of b.eintraege) md += `| ${datum(e.start)} | ${uhr(e.start)}–${uhr(e.ende)} | ${dauer(e.ende - e.start)} | ${zelle(bezeichnung(d, e))} |\n`
+  for (const e of b.eintraege) md += `| ${datum(e.start)} | ${zeit(e)} | ${dauer(netto(e))} | ${zelle(bezeichnung(d, e))} |\n`
   return { name: dateiname(b, 'md'), typ: 'text/markdown', inhalt: md }
 }
 
@@ -151,8 +153,8 @@ export async function pdf(d) {
   doc.autoTable({
     ...tabelle, startY: y + 3,
     head: [['Datum', 'Zeit', 'Zuordnung', { content: 'Dauer', styles: { halign: 'right' } }]],
-    body: b.eintraege.map((e) => [datum(e.start), `${uhr(e.start)}–${uhr(e.ende)}`, { content: bezeichnung(d, e), styles: { textColor: e.projektId ? 0 : ORANGE } }, dauer(e.ende - e.start)]),
-    columnStyles: { 0: { cellWidth: 26 }, 1: { cellWidth: 28 }, 3: { halign: 'right', cellWidth: 20 } },
+    body: b.eintraege.map((e) => [datum(e.start), zeit(e), { content: bezeichnung(d, e), styles: { textColor: e.projektId ? 0 : ORANGE } }, dauer(netto(e))]),
+    columnStyles: { 0: { cellWidth: 26 }, 1: { cellWidth: 40 }, 3: { halign: 'right', cellWidth: 20 } },
   })
   const seiten = doc.getNumberOfPages()
   for (let i = 1; i <= seiten; i++) {

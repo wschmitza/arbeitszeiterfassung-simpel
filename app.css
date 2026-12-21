@@ -143,6 +143,7 @@ footer{text-align:center;display:grid;gap:18px;justify-items:center}
 #editpanel input[type=time]{border-radius:14px;padding:8px 10px;font-size:16px;font-variant-numeric:tabular-nums;background:var(--bg);box-shadow:4px 4px 9px var(--dk),-4px -4px 9px var(--hl);min-width:96px}
 #editpanel input[type=date]{border-radius:14px;padding:8px 10px;font-size:16px;background:var(--bg);box-shadow:4px 4px 9px var(--dk),-4px -4px 9px var(--hl);color:var(--ink);font-family:inherit}
 #editpanel label[hidden]{display:none}
+#editpanel input[type=number]{border-radius:14px;padding:8px 10px;font-size:16px;width:64px;text-align:right;background:var(--bg);box-shadow:4px 4px 9px var(--dk),-4px -4px 9px var(--hl);color:var(--ink);font-family:inherit}
 #editpanel .aktionen{display:flex;justify-content:space-between;align-items:center}
 .link{background:none;padding:0;color:var(--mut);font-size:13px;text-decoration:underline}
 .link.warn{color:#D9480F}

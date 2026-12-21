@@ -1,6 +1,6 @@
 // Zeiterfassung – Oberfläche und Abläufe.
 import * as daten from './daten.js'
-import { bezeichnung, kunde, projekt, unterprojekt, unterprojekteVon, neueId, kontingentStand, tagBeginn } from './daten.js'
+import { bezeichnung, kunde, projekt, unterprojekt, unterprojekteVon, neueId, kontingentStand, tagBeginn, netto, pausenMs } from './daten.js'
 import { zwei, uhr, dauer, datum, kw, tagSchluessel, mitternacht } from './format.js'
 import * as ausgabe from './export.js'
 
@@ -35,7 +35,6 @@ const nameVon = (k, id) => (k === 'projektId' ? projekt(D, id) : unterprojekt(D,
 /* ---------- Start / Stopp ---------- */
 function start(ort = null) {
   const jetzt = Date.now()
-  D.pause = null
   if (ort) D.auswahl = LEER() // automatisch: Zuordnung bleibt offen
   D.laufend = { id: neueId(), start: jetzt, ...D.auswahl, ort, gewaehlt: jetzt }
 }
@@ -44,35 +43,37 @@ function stopp(ende = Date.now()) {
   const l = D.laufend
   if (!l) return false
   D.laufend = null
-  const { gewaehlt, ...e } = l
+  const { gewaehlt, pauseSeit, pause, ...e } = l
+  if (pauseSeit) ende = Math.min(ende, pauseSeit) // Stopp in der Pause: Arbeit endete mit Pausenbeginn
   if (bearbeite === 'laufend') bearbeite = null
-  if (ende - l.start < MIN_EINTRAG_MS) return false
-  D.eintraege.push({ ...e, ende })
+  if (ende - l.start - (pause || 0) < MIN_EINTRAG_MS) return false
+  D.eintraege.push(pause ? { ...e, ende, pause } : { ...e, ende })
   return true
 }
 function umschalten() {
-  if (D.pause) fortsetzen()
+  if (D.laufend?.pauseSeit) fortsetzen()
   else if (D.laufend) { if (!stopp()) meldung('Unter einer Minute – verworfen') } else start()
   sichern(); alles()
 }
 /* ---------- Pause ---------- */
-// Pause beendet den laufenden Eintrag und merkt sich Zuordnung und Ort; „Weiter“ beginnt einen neuen
-// Eintrag mit derselben Zuordnung. Die Pause selbst wird nicht als Arbeitszeit erfasst.
+// Ein Eintrag bleibt über die Pause hinweg erhalten; die Pausenzeit wird im Feld `pause` gesammelt
+// und von der Dauer abgezogen.
 function pausieren() {
-  const l = D.laufend; if (!l) return
-  const ok = stopp()
-  D.pause = { seit: Date.now(), projektId: l.projektId, unterprojektId: l.unterprojektId, ort: l.ort }
-  meldung(ok ? 'Pause – zum Fortsetzen auf „Weiter“' : 'Pause – Eintrag unter einer Minute verworfen')
+  const l = D.laufend; if (!l || l.pauseSeit) return
+  l.pauseSeit = Date.now()
+  meldung('Pause – zum Fortsetzen auf „Weiter“')
 }
 function fortsetzen() {
-  const p = D.pause; if (!p) return
-  D.auswahl = { projektId: p.projektId, unterprojektId: p.unterprojektId }
-  start(); D.laufend.ort = p.ort
-  meldung('Weiter nach ' + dauer(Date.now() - p.seit) + ' h Pause')
+  const l = D.laufend; if (!l?.pauseSeit) return
+  const p = Date.now() - l.pauseSeit
+  l.pause = (l.pause || 0) + p; l.pauseSeit = null
+  meldung('Weiter nach ' + dauer(p) + ' h Pause')
 }
 $('pausebtn').onclick = () => {
-  if (D.laufend) pausieren()
-  else if (D.pause) { D.pause = null; meldung('Beendet') }
+  const l = D.laufend; if (!l) return
+  if (!l.pauseSeit) pausieren()
+  else if (!stopp()) meldung('Unter einer Minute – verworfen')
+  else meldung('Beendet')
   sichern(); alles()
 }
 // Neue Auswahl während der Aufnahme: kurz nach Start/letzter Wahl oder solange offen → gilt für den
@@ -104,19 +105,19 @@ const SYMBOL = {
   kurzbefehl: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M13 3 5 14h6l-1 7 8-11h-6z"/></svg>',
 }
 function zeigeUhr() {
-  const l = D.laufend, p = !l && D.pause, ms = l ? Date.now() - l.start : p ? Date.now() - p.seit : 0, s = Math.floor(ms / 1000)
+  const l = D.laufend, p = !!l?.pauseSeit, ms = l ? netto(l) : 0, s = Math.floor(ms / 1000)
   $('tnum').textContent = `${Math.floor(s / 3600)}:${zwei(Math.floor(s / 60) % 60)}:${zwei(s % 60)}`
-  $('dial').classList.toggle('run', !!l)
-  $('dial').classList.toggle('pause', !!p)
+  $('dial').classList.toggle('run', !!l && !p)
+  $('dial').classList.toggle('pause', p)
   const f = (ms / 3600e3) % 1 // eine Runde = eine Stunde
   $('hand').setAttribute('transform', `rotate(${f * 360} 100 100)`)
   const offen = l && !l.projektId
-  $('tsub').textContent = p ? 'Pause seit ' + uhr(p.seit) : l ? (offen ? 'Projekt noch offen' : 'seit ' + uhr(l.start) + (l.ort ? ' · ' + l.ort : '')) : 'bereit'
-  $('tsub').classList.toggle('open', !!offen)
+  $('tsub').textContent = p ? `Pause seit ${uhr(l.pauseSeit)} · ${dauer(Date.now() - l.pauseSeit)} h` : l ? (offen ? 'Projekt noch offen' : 'seit ' + uhr(l.start) + (l.ort ? ' · ' + l.ort : '')) : 'bereit'
+  $('tsub').classList.toggle('open', !!offen || p)
   $('tstate').innerHTML = p ? SYMBOL.start + 'Weiter' : l ? SYMBOL.stopp + 'Stopp' : SYMBOL.start + 'Start'
   $('dial').setAttribute('aria-label', p ? 'Nach der Pause weiterarbeiten' : l ? 'Zeiterfassung stoppen, läuft seit ' + uhr(l.start) : 'Zeiterfassung starten')
   const pb = $('pausebtn'), pz = p ? 'weg' : 'pause'
-  pb.hidden = !l && !p
+  pb.hidden = !l
   if (pb.dataset.z !== pz) {
     pb.dataset.z = pz
     pb.innerHTML = p ? SYMBOL.stopp : SYMBOL.pause
@@ -128,8 +129,8 @@ function zeigeUhr() {
 function heuteMs(passt) {
   const k = tagSchluessel(Date.now()), ab = +mitternacht(Date.now())
   let ms = 0
-  for (const e of D.eintraege) if (tagSchluessel(e.start) === k && (!passt || passt(e))) ms += e.ende - e.start
-  if (D.laufend && (!passt || passt(D.laufend))) ms += Date.now() - Math.max(D.laufend.start, ab)
+  for (const e of D.eintraege) if (tagSchluessel(e.start) === k && (!passt || passt(e))) ms += netto(e)
+  if (D.laufend && (!passt || passt(D.laufend))) ms += Math.min(netto(D.laufend), Date.now() - ab)
   return ms
 }
 function zeigeKopf() {
@@ -231,11 +232,13 @@ function zeigeBearbeiten() {
   $('edittxt').textContent = lauf ? 'Laufender Eintrag' : `Eintrag vom ${new Date(b.start).toLocaleDateString('de-DE', { weekday: 'short', day: 'numeric', month: 'numeric' })}`
   if (document.activeElement !== $('evon')) $('evon').value = uhr(b.start)
   if (document.activeElement !== $('ebis') && !lauf) $('ebis').value = uhr(b.ende)
-  $('ebislab').hidden = $('edatlab').hidden = lauf
+  $('ebislab').hidden = $('edatlab').hidden = $('epauselab').hidden = lauf
+  if (document.activeElement !== $('epause')) $('epause').value = b.pause ? Math.round(b.pause / 60e3) : ''
   if (document.activeElement !== $('edatum')) { $('edatum').value = tagSchluessel(b.start); $('edatum').max = tagSchluessel(Date.now()) }
   const ende = lauf ? Date.now() : b.ende
   const ueber = D.eintraege.filter((e) => e !== b && e.start < ende && e.ende > b.start)
-  $('edauer').textContent = 'Dauer ' + dauer(ende - b.start) + ' h' + (ueber.length ? ` · überschneidet ${ueber.map((e) => uhr(e.start) + '–' + uhr(e.ende)).join(', ')}` : '')
+  const pz = pausenMs(b)
+  $('edauer').textContent = 'Dauer ' + dauer(netto(b)) + ' h' + (pz ? ` (Pause ${dauer(pz)})` : '') + (ueber.length ? ` · überschneidet ${ueber.map((e) => uhr(e.start) + '–' + uhr(e.ende)).join(', ')}` : '')
   $('edauer').style.color = ueber.length ? 'var(--acc)' : ''
 }
 function zeitAus(feld, basis) {
@@ -248,6 +251,7 @@ function zeitGeaendert() {
   const lauf = bearbeite === 'laufend', von = zeitAus($('evon'), b.start), bis = lauf ? Date.now() : zeitAus($('ebis'), b.start)
   if (von === null || bis === null) return
   if (von >= bis) { meldung('Beginn muss vor dem Ende liegen'); zeigeBearbeiten(); return }
+  if (!lauf && (b.pause || 0) >= bis - von) { meldung('Pause ist länger als die Zeitspanne'); zeigeBearbeiten(); return }
   if (bis > Date.now() + 60e3) { meldung('Ende liegt in der Zukunft'); zeigeBearbeiten(); return }
   b.start = von; if (!lauf) b.ende = bis
   sichern(); alles()
@@ -259,6 +263,13 @@ $('edatum').onchange = () => {
   const start = +new Date(j, m - 1, t, alt.getHours(), alt.getMinutes()), ende = start + (b.ende - b.start)
   if (ende > Date.now() + 60e3) { meldung('Ende liegt in der Zukunft'); $('edatum').value = tagSchluessel(b.start); return }
   b.start = start; b.ende = ende; sichern(); alles()
+}
+$('epause').onchange = () => {
+  const b = bearbeitet(); if (!b || bearbeite === 'laufend') return
+  const min = Math.round(Number($('epause').value.replace(',', '.')) || 0)
+  if (min < 0 || min * 60e3 >= b.ende - b.start) { meldung('Pause muss kürzer als die Zeitspanne sein'); $('epause').value = b.pause ? Math.round(b.pause / 60e3) : ''; return }
+  if (min) b.pause = min * 60e3; else delete b.pause
+  sichern(); alles()
 }
 $('evon').onchange = zeitGeaendert
 $('ebis').onchange = zeitGeaendert
@@ -393,7 +404,8 @@ function zeigeHeute() {
     const w = b.querySelector('.w')
     w.textContent = (e.frueher ? new Date(e.start).toLocaleDateString('de-DE', { weekday: 'short' }) + ' · ' : '') + bezeichnung(D, e)
     w.classList.toggle('open', !e.projektId)
-    b.querySelector('.d').textContent = dauer((e.ende || Date.now()) - e.start)
+    b.querySelector('.d').textContent = dauer(netto(e))
+    if (e.pause || e.pauseSeit) w.textContent += ' · Pause ' + dauer(pausenMs(e))
     const id = e.lauf ? 'laufend' : e.id
     b.setAttribute('aria-current', bearbeite === id)
     b.onclick = () => {
@@ -450,14 +462,14 @@ function zeigeOrte() {
 }
 function ankunft(o, quelle) {
   drin.add(o?.id)
-  if (D.auto && D.pause) { fortsetzen(); sichern(); alles() } // zurück aus der Pause
+  if (D.auto && D.laufend?.pauseSeit) { fortsetzen(); sichern(); alles() } // zurück aus der Pause
   else if (D.auto && !D.laufend) { start(o?.name || 'Ort'); sichern(); meldung(`Angekommen${o ? ' in ' + o.name : ''} – Zeit läuft`); alles() }
   else if (quelle === 'link' && !D.auto) meldung('Automatik ist aus – nicht gestartet')
   else zeigeOrte()
 }
 function verlassen(o, quelle) {
   drin.delete(o?.id)
-  if (D.auto && D.laufend) {
+  if (D.auto && D.laufend && !D.laufend.pauseSeit) {
     const offen = !D.laufend.projektId, ok = stopp(); sichern()
     meldung(ok ? `${o ? o.name + ' verlassen' : 'Verlassen'} – gestoppt${offen ? ', bitte zuordnen' : ''}` : 'Unter einer Minute – verworfen'); alles()
   } else if (quelle === 'link' && !D.auto) meldung('Automatik ist aus – nicht gestoppt')
