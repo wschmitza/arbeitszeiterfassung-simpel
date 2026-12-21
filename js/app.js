@@ -338,7 +338,7 @@ function zeigeBearbeiten() {
   const ueber = D.eintraege.filter((e) => e !== b && e.start < ende && e.ende > b.start)
   const pz = pausenMs(b)
   $('edauer').textContent = 'Dauer ' + dauer(netto(b)) + ' h' + (pz ? ` (Pause ${dauer(pz)})` : '') + (ueber.length ? ` · überschneidet ${ueber.map((e) => uhr(e.start) + '–' + uhr(e.ende)).join(', ')}` : '')
-  $('edauer').style.color = ueber.length ? 'var(--acc)' : ''
+  $('edauer').style.color = ueber.length ? 'var(--acct)' : ''
 }
 function zeitAus(feld, basis) {
   const [h, m] = feld.value.split(':').map(Number)
@@ -687,7 +687,7 @@ function zeigeAuswertung() {
   for (const b of seg.children) b.setAttribute('aria-pressed', b.dataset.id === aktiv)
   const r = ausgabe.bericht(D), x = $('xsum')
   x.textContent = `${datum(r.z.von)} – ${datum(r.letzterTag)} · ${r.eintraege.length} ${r.eintraege.length === 1 ? "Eintrag" : "Einträge"} · ${dauer(r.summe)} h`
-  if (r.offen) { const o = document.createElement('span'); o.style.cssText = 'color:var(--acc);font-weight:600'; o.textContent = ` · ${dauer(r.offen)} h offen`; x.appendChild(o) }
+  if (r.offen) { const o = document.createElement('span'); o.style.cssText = 'color:var(--acct);font-weight:600'; o.textContent = ` · ${dauer(r.offen)} h offen`; x.appendChild(o) }
   const k = $('xkonto')
   k.hidden = !r.konto
   if (r.konto) k.innerHTML = `Überstunden im Zeitraum <b>${vorzeichen(r.konto.saldo)} h</b> · Konto gesamt <b>${vorzeichen(r.konto.stand)} h</b>`
@@ -746,6 +746,19 @@ function zeigeFuss() {
     modus = dunkel ? 'light' : 'dark'
     try { localStorage.setItem(SCHL, modus) } catch {}
     anwenden()
+  }
+}
+
+/* ---------- Akzentfarbe: Amber (Standard) oder Rot ---------- */
+{
+  const SCHL = 'zeit.akzent', root = document.documentElement
+  const anwenden = (a) => { if (a === 'rot') root.dataset.akzent = 'rot'; else delete root.dataset.akzent; $('akzent').title = a === 'rot' ? 'Zu Amber wechseln' : 'Zu Rot wechseln' }
+  let a = null; try { a = localStorage.getItem(SCHL) } catch {}
+  anwenden(a)
+  $('akzent').onclick = () => {
+    a = a === 'rot' ? 'amber' : 'rot'
+    try { localStorage.setItem(SCHL, a) } catch {}
+    anwenden(a); meldung(a === 'rot' ? 'Akzentfarbe Rot' : 'Akzentfarbe Amber')
   }
 }
 

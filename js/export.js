@@ -119,7 +119,8 @@ function skript(src) {
   })
 }
 
-const ORANGE = [255, 106, 61]
+// Hervorhebung im PDF passend zur gewählten Akzentfarbe (Amber dunkler, damit es auf Weiß lesbar bleibt)
+const ORANGE = (() => { try { return localStorage.getItem('zeit.akzent') === 'rot' ? [255, 106, 61] : [200, 120, 0] } catch { return [200, 120, 0] } })()
 export async function pdf(d) {
   await skript('vendor/jspdf.umd.min.js')
   await skript('vendor/jspdf.plugin.autotable.min.js')
