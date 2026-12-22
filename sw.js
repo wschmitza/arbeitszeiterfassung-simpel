@@ -1,8 +1,8 @@
 // Offline-Fähigkeit: erst Netz (damit Updates sofort ankommen), bei fehlendem Netz aus dem Zwischenspeicher.
 // Eigene Dateien immer am Browser-Zwischenspeicher vorbei: GitHub Pages erlaubt dort 10 Minuten alte Kopien.
-const CACHE = 'zeit-v21' // Nummer auch in index.html (#version) hochzählen
-const DATEIEN = ['./', 'index.html', 'app.css', 'js/app.js', 'js/daten.js', 'js/export.js', 'js/format.js',
-  'manifest.webmanifest', 'icons/icon.svg', 'icons/apple-touch-icon.png', 'icons/icon-192.png', 'icons/icon-512.png',
+const CACHE = 'zeit-v22' // Nummer auch in index.html (#version) hochzählen
+const DATEIEN = ['./', 'index.html', 'app.css', 'js/app.js', 'js/daten.js', 'js/export.js', 'js/format.js', 'js/sprache.js',
+  'manifest.webmanifest', 'manifest.en.webmanifest', 'icons/icon.svg', 'icons/apple-touch-icon.png', 'icons/icon-192.png', 'icons/icon-512.png',
   'vendor/jspdf.umd.min.js', 'vendor/jspdf.plugin.autotable.min.js']
 
 self.addEventListener('install', (e) => {

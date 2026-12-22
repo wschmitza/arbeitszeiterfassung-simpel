@@ -1,7 +1,9 @@
-// Kleine Formatierer für Zeiten und Daten (deutsch).
+// Kleine Formatierer für Zeiten und Daten (deutsch/englisch).
+import { sprache } from './sprache.js'
 export const zwei = (n) => String(n).padStart(2, '0')
 export const tagSchluessel = (t) => { const d = new Date(t); return `${d.getFullYear()}-${zwei(d.getMonth() + 1)}-${zwei(d.getDate())}` }
-export const datum = (t) => { const d = new Date(t); return `${zwei(d.getDate())}.${zwei(d.getMonth() + 1)}.${d.getFullYear()}` }
+/** Datum, deutsch 21.12.2026, englisch 21 Dec 2026 (ohne Verwechslung von Tag und Monat) */
+export const datum = (t) => { const d = new Date(t); return sprache() === 'en' ? d.toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' }) : `${zwei(d.getDate())}.${zwei(d.getMonth() + 1)}.${d.getFullYear()}` }
 export const uhr = (t) => { const d = new Date(t); return `${zwei(d.getHours())}:${zwei(d.getMinutes())}` }
 /** Dauer als h:mm */
 export const dauer = (ms) => { const m = Math.round(ms / 60000); return `${Math.floor(m / 60)}:${zwei(m % 60)}` }
@@ -16,8 +18,8 @@ export function stundenLesen(s) {
   const h = Number(m[2]) + (m[3] ? Number(m[3]) / 60 : 0)
   return Math.round((m[1] === '-' ? -h : h) * 60) * 60e3
 }
-/** Dauer als Dezimalstunden mit Komma */
-export const dezimal = (ms) => (ms / 3600e3).toFixed(2).replace('.', ',')
+/** Dauer als Dezimalstunden, deutsch mit Komma */
+export const dezimal = (ms) => { const s = (ms / 3600e3).toFixed(2); return sprache() === 'en' ? s : s.replace('.', ',') }
 export const mitternacht = (t) => { const d = new Date(t); d.setHours(0, 0, 0, 0); return d }
 export function kw(d) {
   const t = new Date(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()))

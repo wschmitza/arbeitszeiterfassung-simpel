@@ -17,7 +17,9 @@
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="app.css">
-<script>try{const t=localStorage.getItem('zeit.theme');if(t)document.documentElement.dataset.theme=t}catch(e){}</script>
+<script>try{const t=localStorage.getItem('zeit.theme');if(t)document.documentElement.dataset.theme=t}catch(e){}
+// Sprache: gespeicherte Wahl, sonst Gerätesprache (Deutsch oder Englisch)
+try{const s=localStorage.getItem('zeit.sprache')||(/^de\b/i.test(navigator.language||'de')?'de':'en');if(s==='en'){document.documentElement.lang='en';document.querySelector('link[rel=manifest]').href='manifest.en.webmanifest'}}catch(e){}</script>
 </head>
 <body>
 <main>
@@ -123,10 +125,10 @@
 </section>
 
 <footer class="mut">
-  <span>Daten bleiben nur auf diesem Gerät. <span id="version">· Version 21</span></span>
+  <span>Daten bleiben nur auf diesem Gerät. <span id="version">· Version 22</span></span>
   <span class="links"><button class="link" id="sichern">Sicherung speichern</button><button class="link" id="laden">Sicherung laden</button></span>
   <input type="file" id="ladeDatei" accept="application/json,.json" hidden>
-  <button id="theme" class="upS" aria-label="Hell- oder Dunkelmodus umschalten"></button>
+  <span class="knoepfe"><button id="sprache" class="upS"></button><button id="theme" class="upS" aria-label="Hell- oder Dunkelmodus umschalten"></button></span>
 </footer>
 </main>
 
@@ -153,16 +155,16 @@
 <div id="hilfe" class="up" role="dialog" aria-modal="true" aria-labelledby="hhead">
   <div class="griff" aria-hidden="true"></div>
   <h2 id="hhead">Automatisch per Kurzbefehl</h2>
-  <p style="margin:0">Damit die Zeit auch bei geschlossener App startet und stoppt, übernimmt das iPhone das Erkennen des Orts:</p>
+  <p data-html style="margin:0">Damit die Zeit auch bei geschlossener App startet und stoppt, übernimmt das iPhone das Erkennen des Orts:</p>
   <ol>
-    <li>App <b>Kurzbefehle</b> → <b>Automation</b> → <b>+</b> → <b>Ankommen</b>.</li>
-    <li>Ort <b id="hort1">Büro</b> wählen, <b>Sofort ausführen</b> einstellen.</li>
-    <li>Aktion <b>URL öffnen</b> mit diesem Link:</li>
+    <li data-html>App <b>Kurzbefehle</b> → <b>Automation</b> → <b>+</b> → <b>Ankommen</b>.</li>
+    <li data-html>Ort <b id="hort1">Büro</b> wählen, <b>Sofort ausführen</b> einstellen.</li>
+    <li data-html>Aktion <b>URL öffnen</b> mit diesem Link:</li>
   </ol>
   <div class="urlrow in"><code id="ustart"></code><button class="upS" data-copy="ustart">Kopieren</button></div>
-  <ol start="4"><li>Genauso eine zweite Automation <b>Verlassen</b> mit diesem Link:</li></ol>
+  <ol start="4"><li data-html>Genauso eine zweite Automation <b>Verlassen</b> mit diesem Link:</li></ol>
   <div class="urlrow in"><code id="ustopp"></code><button class="upS" data-copy="ustopp">Kopieren</button></div>
-  <p class="mut" style="margin:0">Die Links öffnen die App in Safari. Deshalb die App zum Erfassen ebenfalls in Safari nutzen, nicht als Symbol auf dem Home-Bildschirm: beide haben getrennte Daten.</p>
+  <p data-html class="mut" style="margin:0">Die Links öffnen die App in Safari. Deshalb die App zum Erfassen ebenfalls in Safari nutzen, nicht als Symbol auf dem Home-Bildschirm: beide haben getrennte Daten.</p>
   <button class="zu up" id="hilfezu">Schließen</button>
 </div>
 <div id="toast" class="up" role="status"></div>

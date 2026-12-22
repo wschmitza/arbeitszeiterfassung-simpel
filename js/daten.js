@@ -4,6 +4,7 @@
 // Gearbeitet wird projektbezogen: Ein Eintrag gehört zu Projekt (+ Unterprojekt); der Kunde hängt am Projekt.
 
 import { tagSchluessel } from './format.js'
+import { T } from './sprache.js'
 
 const SCHLUESSEL = 'zeiterfassung.v1'
 
@@ -110,7 +111,7 @@ export function namen(d, z) {
   return [kundeVon(d, z)?.name ?? '', projekt(d, z.projektId)?.name ?? '', unterprojekt(d, z.unterprojektId)?.name ?? '']
 }
 export function bezeichnung(d, z) {
-  if (!z.projektId) return 'nicht zugeordnet'
+  if (!z.projektId) return T('nicht zugeordnet')
   const [, p, u] = namen(d, z)
   return u ? p + ' · ' + u : p
 }

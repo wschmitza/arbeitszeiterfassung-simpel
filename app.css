@@ -192,6 +192,9 @@ body.hilfe #veil{opacity:1;pointer-events:auto}body.hilfe #hilfe{transform:trans
 .mini.sc svg{width:18px;height:18px}
 
 /* Fuß */
+footer .knoepfe{display:flex;gap:14px}
+#sprache{width:34px;height:34px;border-radius:50%;padding:0;font-size:12px;font-weight:600;color:var(--ink)}
+html[lang=en]:not(.uebersetzt) body{visibility:hidden}
 footer .links{display:flex;gap:14px;justify-content:center;flex-wrap:wrap}
 
 /* Stundenkontingent und Leistungszeitraum des gewählten Projekts */
@@ -223,3 +226,7 @@ footer .links{display:flex;gap:14px;justify-content:center;flex-wrap:wrap}
 .go{border-radius:999px;padding:12px 26px;font-weight:600;background:linear-gradient(90deg,var(--acc),var(--acc2));color:#fff;box-shadow:5px 5px 11px var(--dk),-5px -5px 11px var(--hl)}
 #verwalten{display:flex;gap:14px;flex-wrap:wrap;align-items:baseline}
 #verwalten:empty{display:none}
+/* Android/Chrome: Kalendersymbol unsichtbar über das ganze Feld legen, damit das Datum Platz hat und das ganze Feld reagiert */
+input[type=date]{position:relative}
+input[type=date]::-webkit-calendar-picker-indicator{position:absolute;inset:0;width:auto;height:auto;margin:0;padding:0;opacity:0}
+@media (max-width:350px){.freiart{flex-wrap:wrap}.freiart .seg{flex:1 0 100%}.freiart .go{margin-left:auto}}

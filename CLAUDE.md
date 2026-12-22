@@ -7,4 +7,5 @@
 - Design: „Liquid Neumorphism“ aus `wschmitza/focus-widgets`. Kein Code aus dem Original „Lull“ übernehmen; nur Stil.
 - Technik: kein Build, ES-Module in `js/`, Daten in localStorage (`zeiterfassung.v1`). Bei neuen Dateien `sw.js` (Liste DATEIEN)
   ergänzen und bei Änderungen die Cache-Version `CACHE` und dieselbe Nummer in `index.html` (`#version`) hochzählen.
-- Sprache der Oberfläche und Bezeichner: Deutsch. Veröffentlichung über GitHub Pages aus `main`.
+- Oberfläche Deutsch/Englisch: Texte im Code auf Deutsch in `T('…')`, englische Fassung in `js/sprache.js` (EN) ergänzen; feste Texte aus
+  `index.html` werden dort ebenfalls nachgeschlagen. Bezeichner im Code: Deutsch. Veröffentlichung über GitHub Pages aus `main`.
