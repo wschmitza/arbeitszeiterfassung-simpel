@@ -399,12 +399,13 @@ $('nachtragen').onclick = () => {
 let modus = 'neuP' // 'neuP' | 'neuU' | 'bearbP'
 function blattOeffnen(m) {
   modus = m; $('addin').value = ''; zeigeBlatt(true)
-  document.body.classList.add('sheet')
+  document.body.classList.add('sheet'); ebenenAbgleichen()
   setTimeout(() => (modus === 'neuU' ? $('addin') : $('pname')).focus({ preventScroll: true }), 60)
 }
 function blattZu() {
   if (document.activeElement?.blur && $('sheet').contains(document.activeElement)) document.activeElement.blur()
   document.body.classList.toggle('sheet', false); document.body.classList.toggle('hilfe', false)
+  ebenenAbgleichen()
 }
 // Nach unten wischen schließt das Blatt (nur wenn es ganz nach oben gescrollt ist)
 for (const el of [$('sheet'), $('hilfe')]) {
@@ -545,6 +546,28 @@ $('addrow').onsubmit = (e) => {
 $('veil').onclick = blattZu
 document.addEventListener('keydown', (e) => { if (e.key === 'Escape') blattZu() })
 
+/* ---------- Zurück-Taste (Android) ---------- */
+// Jede offene Ebene (Eintrag bearbeiten, Blatt/Hilfe) hat einen Schritt im Verlauf. „Zurück“ schließt so die
+// oberste Ebene statt der App; wird anders geschlossen, geht der Verlauf entsprechend zurück.
+history.scrollRestoration = 'manual' // sonst springt die Seite beim Schließen
+let tiefe = history.state?.tiefe || 0, unterwegs = false // unterwegs: history.go() läuft noch
+const blattOffen = () => document.body.matches('.sheet,.hilfe')
+const ebenen = () => (bearbeite ? 1 : 0) + (blattOffen() ? 1 : 0)
+function ebenenAbgleichen() {
+  if (unterwegs) return
+  const soll = ebenen()
+  while (tiefe < soll) history.pushState({ tiefe: ++tiefe }, '')
+  if (tiefe > soll) { unterwegs = true; history.go(soll - tiefe) }
+}
+addEventListener('popstate', (e) => {
+  tiefe = e.state?.tiefe || 0
+  if (!unterwegs) { // Zurück-Taste
+    if (ebenen() > tiefe && blattOffen()) blattZu()
+    if (ebenen() > tiefe && bearbeite) $('editdone').click()
+  }
+  unterwegs = false; ebenenAbgleichen()
+})
+
 /* ---------- Heute ---------- */
 function zeigeHeute() {
   const ul = $('log'); ul.innerHTML = ''
@@ -653,7 +676,7 @@ function hilfeOeffnen(o) {
   $('hort1').textContent = o.name
   $('ustart').textContent = `${basis()}?aktion=start&${q}`
   $('ustopp').textContent = `${basis()}?aktion=stopp&${q}`
-  document.body.classList.add('hilfe')
+  document.body.classList.add('hilfe'); ebenenAbgleichen()
 }
 for (const b of $$('[data-copy]')) b.onclick = async () => {
   try { await navigator.clipboard.writeText($(b.dataset.copy).textContent); meldung(T('Link kopiert')) }
@@ -792,6 +815,7 @@ $('dial').onclick = umschalten
 function alles() {
   if (bearbeite && !bearbeitet()) bearbeite = null
   zeigeKopf(); zeigeUhr(); zeigeBalken(); zeigeHeute(); zeigeOrte(); zeigeSoll(); zeigeAuswertung(); zeigeFuss()
+  ebenenAbgleichen()
 }
 // Daten können sich in einem anderen Tab geändert haben (z. B. durch einen Kurzbefehl-Link)
 addEventListener('storage', (e) => { if (e.key === 'zeiterfassung.v1') { D = daten.laden(); alles() } })

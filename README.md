@@ -19,6 +19,7 @@ Gemerkte Orte (z. B. das Büro) starten die Zeit bei Ankunft und stoppen sie bei
 | Sollarbeitszeit | Karte „Sollarbeitszeit“: Stunden je Wochentag (leer = frei, alles leer = keine Sollzeit). Kopf zeigt „Heute Ist / Soll“, das Zifferblatt „Soll um 13:30“ bzw. „+0:20 h über Soll“; einmalige Hinweise bei Erreichen des Solls und bei 10 h. Hinweise erscheinen nur bei geöffneter App. |
 | Überstundenkonto | Erscheint mit der Sollzeit (Karte „Sollarbeitszeit“): Kontostand, „Konto ab“ und Anfangssaldo (z. B. 3:30 oder -1:15). Freie Tage (Urlaub/krank/Feiertag, auch als Zeitraum) zählen nicht als Soll. Der laufende Tag zählt nur mit Mehrarbeit; sein Soll wird erst nach Tagesende fällig. Auswertung und Export zeigen Saldo im Zeitraum und Kontostand. Hinweis: Eine geänderte Sollzeit gilt rückwirkend für das ganze Konto. |
 | Sprache | Deutsch oder Englisch, zuerst nach Gerätesprache; Knopf „EN“/„DE“ ganz unten. Gilt auch für die Exporte. Eigene Namen (Projekte, Kunden, Orte) bleiben, wie sie sind. |
+| Zurück-Taste (Android) | Schließt zuerst das offene Fenster bzw. das Bearbeiten, erst danach die App. |
 | Vergessen zu starten | „+ Zeit nachtragen“, dann Datum und Zeiten einstellen. Überschneidungen werden angezeigt. |
 | Auswertung | Woche, Monat oder Leistungszeitraum des gewählten Projekts (nur dessen Einträge) als PDF, Markdown oder CSV, mit Stand der Kontingente; auf dem iPhone über das Teilen-Menü (Dateien, Mail …). |
 | Sicherung | Am Seitenende als JSON-Datei speichern bzw. laden. Wird nach 14 Tagen ohne Sicherung orange. |
