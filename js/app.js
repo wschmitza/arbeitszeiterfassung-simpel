@@ -1,6 +1,6 @@
 // Zeiterfassung – Oberfläche und Abläufe.
 import * as daten from './daten.js'
-import { bezeichnung, kunde, projekt, unterprojekt, unterprojekteVon, neueId, kontingentStand, tagBeginn, netto, pausenMs, kontostand, ueberstunden, FREI } from './daten.js'
+import { bezeichnung, kunde, projekt, unterprojekt, unterprojekteVon, neueId, kontingentStand, tagBeginn, netto, pausenMs, kontostand, ueberstunden, sollAm, FREI } from './daten.js'
 import { zwei, uhr, dauer, datum, kw, tagSchluessel, mitternacht, vorzeichen, stundenLesen } from './format.js'
 import * as ausgabe from './export.js'
 import { T, sprache, gebiet, festeTexte, spracheSetzen } from './sprache.js'
@@ -158,10 +158,7 @@ function zeigeKopf() {
 const HOECHST_MS = 10 * 3600e3 // § 3 ArbZG: höchstens 10 h werktäglich
 const WOCHENTAGE = ['Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa', 'So']
 /** Sollzeit für heute in ms; null, wenn keine Sollzeit eingestellt ist. An freien Tagen 0. */
-function sollHeute(t = new Date()) {
-  if (!D.soll?.some((h) => h)) return null
-  return (D.soll[(t.getDay() + 6) % 7] || 0) * 3600e3
-}
+const sollHeute = () => sollAm(D, Date.now())
 // Hinweise je Tag nur einmal (beim Überschreiten, auch wenn die App erst danach geöffnet wird)
 let gewarnt = { tag: '', soll: false, max: false }
 function sollPruefen(ist, soll) {
