@@ -39,7 +39,7 @@ struct WidgetAnsicht: View {
                 VStack(spacing: s) {
                     // Läuft die Zeit, zählt macOS den Text selbst sekündlich hoch
                     Group { if lage == .laeuft { Text(stand.date.addingTimeInterval(-netto / 1000), style: .timer) } else { Text(dauerSek(netto)) } }
-                        .font(.geist(27 * s, .halbfett)).monospacedDigit().multilineTextAlignment(.center).foregroundStyle(Color.ink).lineLimit(1).minimumScaleFactor(0.7).frame(width: 128 * s, height: 28 * s).schein(s)
+                        .font(.geist(27 * s, .halbfett)).monospacedDigit().multilineTextAlignment(.center).foregroundStyle(Color.ink).lineLimit(1).minimumScaleFactor(0.7).frame(width: 128 * s).padding(.vertical, -4 * s).schein(s)
                     Text(status.text).font(.geist(max(8, 9 * s), status.hervor ? .halbfett : .normal)).foregroundStyle(status.hervor ? Color.acc : Color.mut).lineLimit(1).minimumScaleFactor(0.7).frame(maxWidth: 122 * s).schein(s)
                     Plakette(symbol: lage == .laeuft ? "stop.fill" : "play.fill", text: lage == .laeuft ? T("Stopp") : lage == .pause ? T("Weiter") : T("Start"), hervor: lage != .bereit, s: s).padding(.top, s)
                 }

@@ -24,6 +24,8 @@ struct Hauptfenster: View {
             }
         }
         .ignoresSafeArea()
+        // macOS setzt den Cursor sonst beim Öffnen ins erste Sollfeld
+        .onAppear { DispatchQueue.main.async { NSApp.windows.forEach { $0.makeFirstResponder(nil) } } }
         .onExitCommand { if z.blatt != nil { z.blatt = nil } else { z.bearbeite = .auswahl } }
     }
 }
@@ -200,7 +202,12 @@ private struct Heute: View {
     var body: some View {
         let zeilen = self.zeilen
         VStack(alignment: .leading, spacing: 12) {
-            HStack { Titel(T("Heute")); Hinweis(T("· Eintrag anklicken zum Bearbeiten")); Spacer(); Verweis(T("+ Zeit nachtragen")) { z.nachtragen() } }
+            HStack {
+                Titel(T("Heute"))
+                ViewThatFits(in: .horizontal) { Hinweis(T("· Eintrag anklicken zum Bearbeiten")).fixedSize(); Color.clear.frame(width: 0, height: 0) }
+                Spacer(minLength: 0)
+                Verweis(T("+ Zeit nachtragen")) { z.nachtragen() }.fixedSize()
+            }
             if z.bearbeite != .auswahl { Bearbeiten().id(kennung) }
             if zeilen.isEmpty { Hinweis(T("Noch nichts erfasst. Zum Starten auf das Zifferblatt klicken.")).padding(.vertical, 8); Spacer(minLength: 0) } else {
                 ScrollView {
@@ -209,7 +216,7 @@ private struct Heute: View {
                             Button { z.bearbeite = z.bearbeite == e.ziel ? .auswahl : e.ziel } label: {
                                 HStack(alignment: .firstTextBaseline, spacing: 12) {
                                     Text("\(uhr(e.start))–\(e.ende.map(uhr) ?? T("jetzt"))").foregroundStyle(Color.mut).frame(width: 92, alignment: .leading)
-                                    Text(e.text).foregroundStyle(e.offen ? Color.acc : Color.ink).fontWeight(e.offen ? .semibold : .regular).lineLimit(1)
+                                    Text(e.text).foregroundStyle(e.offen ? Color.acc : Color.ink).fontWeight(e.offen ? .semibold : .regular).lineLimit(2).multilineTextAlignment(.leading)
                                     Spacer(minLength: 8)
                                     Text(dauer(e.netto)).font(.geist(14, .halbfett)).foregroundStyle(Color.ink)
                                 }.font(.geist(14)).monospacedDigit().padding(.horizontal, 12).frame(minHeight: 34)

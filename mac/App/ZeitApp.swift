@@ -10,9 +10,9 @@ struct ZeitApp: App {
     var body: some Scene {
         Window(T("Zeiterfassung"), id: "haupt") {
             Hauptfenster().environment(z).id(z.sprache) // bei Sprachwechsel neu aufbauen
-                .frame(minWidth: 1040, idealWidth: 1180, minHeight: 690, idealHeight: 750)
+                .frame(minWidth: 1040, idealWidth: 1240, minHeight: 690, idealHeight: 780)
         }
-        .windowStyle(.hiddenTitleBar).defaultSize(width: 1180, height: 750).defaultPosition(.center)
+        .windowStyle(.hiddenTitleBar).defaultSize(width: 1240, height: 780).defaultPosition(.center)
         .commands {
             CommandGroup(replacing: .newItem) {
                 Button(T("Neues Projekt …")) { z.blatt = .projekt(neu: true) }.keyboardShortcut("n")
