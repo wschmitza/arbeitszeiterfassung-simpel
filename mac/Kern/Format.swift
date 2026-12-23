@@ -2,7 +2,9 @@
 import Foundation
 
 private let kalender = Calendar(identifier: .gregorian)
-func kal() -> Calendar { var k = kalender; k.timeZone = .current; k.firstWeekday = 2; k.minimumDaysInFirstWeek = 4; return k }
+/// Eine Zeitzone für Rechnen und Anzeigen; die Tests setzen sie fest
+var zeitzone = TimeZone.autoupdatingCurrent
+func kal() -> Calendar { var k = kalender; k.timeZone = zeitzone; k.firstWeekday = 2; k.minimumDaysInFirstWeek = 4; return k }
 
 func date(_ t: Ms) -> Date { Date(timeIntervalSince1970: t / 1000) }
 func ms(_ d: Date) -> Ms { (d.timeIntervalSince1970 * 1000).rounded() }
@@ -27,7 +29,7 @@ func kw(_ t: Ms) -> Int { kal().component(.weekOfYear, from: date(t)) }
 func uhr(_ t: Ms) -> String { let c = kal().dateComponents([.hour, .minute], from: date(t)); return "\(zwei(c.hour!)):\(zwei(c.minute!))" }
 func gebiet() -> Locale { Locale(identifier: Sprache.aktuell == .en ? "en_GB" : "de_DE") }
 func mitMuster(_ t: Ms, _ muster: String) -> String {
-    let f = DateFormatter(); f.locale = gebiet(); f.calendar = kal(); f.dateFormat = muster
+    let f = DateFormatter(); f.locale = gebiet(); f.calendar = kal(); f.timeZone = zeitzone; f.dateFormat = muster
     return f.string(from: date(t))
 }
 func datum(_ t: Ms) -> String { mitMuster(t, Sprache.aktuell == .en ? "d MMM yyyy" : "dd.MM.yyyy") }

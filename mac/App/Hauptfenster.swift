@@ -59,8 +59,8 @@ private struct UhrMitPause: View {
         Button { z.tu { $0.umschalten() } } label: {
             Zifferblatt(anteil: (netto / STUNDE).truncatingRemainder(dividingBy: 1), aktiv: lage != .pause, bogen: lage != .bereit) { s in
                 VStack(spacing: 2 * s) {
-                    Text(dauerSek(netto)).font(.geist(27 * s, .halbfett)).monospacedDigit().tracking(-0.5 * s).foregroundStyle(Color.ink)
-                    Text(status.text).font(.geist(8 * s, status.hervor ? .halbfett : .normal)).foregroundStyle(status.hervor ? Color.acc : Color.mut).lineLimit(1).frame(maxWidth: 122 * s)
+                    Text(dauerSek(netto)).font(.geist(27 * s, .halbfett)).monospacedDigit().tracking(-0.5 * s).foregroundStyle(Color.ink).frame(height: 28 * s).schein(s)
+                    Text(status.text).font(.geist(8 * s, status.hervor ? .halbfett : .normal)).foregroundStyle(status.hervor ? Color.acc : Color.mut).lineLimit(1).frame(maxWidth: 122 * s).schein(s)
                     Plakette(symbol: lage == .laeuft ? "stop.fill" : "play.fill", text: lage == .laeuft ? T("Stopp") : lage == .pause ? T("Weiter") : T("Start"), hervor: lage != .bereit, s: s).padding(.top, 2 * s)
                 }
             }

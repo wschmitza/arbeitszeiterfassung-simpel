@@ -60,8 +60,8 @@ struct PomodoroAnsicht: View {
         Button { z.tu { $0.umschalten(jetztMs()) } } label: {
             Zifferblatt(anteil: p.anteil(p.laeuft ? z.jetzt : jetztMs()), aktiv: p.laeuft, bogen: p.angefangen) { s in
                 VStack(spacing: 2 * s) {
-                    Text(z.restText).font(.geist(30 * s, .halbfett)).monospacedDigit().foregroundStyle(Color.ink)
-                    Text(status).font(.geist(9 * s, p.angefangen && !p.laeuft ? .halbfett : .normal)).foregroundStyle(p.angefangen && !p.laeuft ? Color.acc : Color.mut)
+                    Text(z.restText).font(.geist(30 * s, .halbfett)).monospacedDigit().foregroundStyle(Color.ink).frame(height: 30 * s).schein(s)
+                    Text(status).font(.geist(9 * s, p.angefangen && !p.laeuft ? .halbfett : .normal)).foregroundStyle(p.angefangen && !p.laeuft ? Color.acc : Color.mut).schein(s)
                     Plakette(symbol: p.laeuft ? "pause.fill" : "play.fill", text: p.laeuft ? T("Anhalten") : p.angefangen ? T("Weiter") : T("Start"), hervor: p.angefangen, s: s * 1.1).padding(.top, 2 * s)
                 }
             }

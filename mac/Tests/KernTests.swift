@@ -6,7 +6,7 @@ final class KernTests: XCTestCase {
     var v: Vergleich!, d: Daten!
 
     override func setUpWithError() throws {
-        NSTimeZone.default = TimeZone(identifier: "Europe/Berlin")!
+        zeitzone = TimeZone(identifier: "Europe/Berlin")!
         Sprache.aktuell = .de
         let json = try Data(contentsOf: buendel.url(forResource: "vergleich", withExtension: "json")!)
         v = try JSONDecoder().decode(Vergleich.self, from: json)

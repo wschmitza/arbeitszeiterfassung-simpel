@@ -29,7 +29,7 @@ struct Zifferblatt<Inhalt: View>: View {
                     Circle().fill(aktiv || !bogen ? Color.acc : Color.mut).frame(width: 8.4 * s, height: 8.4 * s).position(x: 100 * s, y: 24 * s)
                 }.rotationEffect(.degrees(anteil * 360))
                 Erhaben(form: Circle(), tiefe: 1.5 * s).frame(width: 15 * s, height: 15 * s)
-                inhalt(s).shadow(color: .bg, radius: 2 * s).shadow(color: .bg, radius: 4 * s).offset(y: 34 * s)
+                inhalt(s).offset(y: 34 * s)
             }
             .frame(width: d, height: d).position(x: g.size.width / 2, y: g.size.height / 2)
         }
@@ -38,13 +38,18 @@ struct Zifferblatt<Inhalt: View>: View {
     private func punkt(_ a: Double, _ r: Double, _ s: CGFloat) -> CGPoint { CGPoint(x: (100 + sin(a) * r) * s, y: (100 - cos(a) * r) * s) }
 }
 
+extension View {
+    /// Hintergrundschein, damit Schrift über dem Zeiger lesbar bleibt
+    func schein(_ s: CGFloat) -> some View { shadow(color: .bg, radius: 2 * s).shadow(color: .bg, radius: 4 * s).zIndex(1) }
+}
+
 /// Knopf-Plakette im Zifferblatt (Start, Stopp, Weiter)
 struct Plakette: View {
     var symbol: String, text: String, hervor: Bool, s: CGFloat
     var body: some View {
-        let t = HStack(spacing: 4.5 * s) { Image(systemName: symbol).font(.system(size: 7.5 * s, weight: .bold)); Text(text).font(.geist(9 * s, .halbfett)) }
+        let t = HStack(spacing: 4.5 * s) { Image(systemName: symbol).font(.system(size: 7.5 * s, weight: .bold)); Text(text).font(.geist(max(8, 9 * s), .halbfett)) }.lineLimit(1).fixedSize()
             .padding(.horizontal, 9 * s).padding(.vertical, 4 * s)
-        if hervor { t.akzent(Capsule()) } else { t.foregroundStyle(Color.ink).erhaben(Capsule(), 3 * s) }
+        if hervor { t.akzent(Capsule()) } else { t.foregroundStyle(Color.ink).erhaben(Capsule(), 2 * s) }
     }
 }
 
