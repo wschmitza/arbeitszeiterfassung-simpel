@@ -76,7 +76,7 @@ jobs:
             defaults write io.github.wschmitza.zeiterfassung zeit.theme $S
             open /Applications/Zeiterfassung.app; sleep 8; foto app-$S
             if [ $S = light ]; then
-              klick 800,322; foto bearbeiten; esc; foto nach-esc
+              klick 800,322; foto bearbeiten; esc; foto nach-esc; esc; foto nach-esc2
               klick 376,630; foto projekt; esc
               klick 1143,696; foto frei; esc
               klick 340,482; foto auswahl; esc

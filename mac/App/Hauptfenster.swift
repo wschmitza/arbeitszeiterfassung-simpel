@@ -26,11 +26,7 @@ struct Hauptfenster: View {
         .ignoresSafeArea()
         // macOS setzt den Cursor sonst beim Öffnen ins erste Sollfeld
         .onAppear { DispatchQueue.main.async { NSApp.windows.forEach { $0.makeFirstResponder(nil) } } }
-        .onExitCommand(perform: schliessen)
-        // onExitCommand greift nur mit Cursor in einem Feld, der unsichtbare Knopf auch ohne
-        .background { if z.blatt != nil || z.bearbeite != .auswahl { Button("", action: schliessen).keyboardShortcut(.cancelAction).opacity(0).accessibilityHidden(true) } }
     }
-    private func schliessen() { if z.blatt != nil { z.blatt = nil } else { z.bearbeite = .auswahl } }
 }
 
 private struct Kopf: View {
@@ -270,7 +266,7 @@ private struct Bearbeiten: View {
                 waehler(T("Unterprojekt"), z.d.unterprojekt(zu.unterprojektId)?.name ?? T("– ohne –"), .unterprojekt, $unterOffen).disabled(zu.projektId == nil)
             }
             HStack(spacing: 8) {
-                if !lauf { DatumFeld(name: T("Datum"), wert: tagSchluessel(start), bis: jetztMs()) { if let t = $0 { verschieben(auf: t, start, ende) } }.layoutPriority(1) }
+                if !lauf { DatumFeld(name: T("Datum"), wert: tagSchluessel(start), bis: jetztMs()) { if let t = $0 { verschieben(auf: t, start, ende) } }.fixedSize(horizontal: true, vertical: false) }
                 Feld(name: T("von")) { Eingabe(wert: uhr(start)) { s in uhrzeitLesen(s).map { z.zeiten(start: mitUhrzeit(start, $0.0, $0.1), ende: lauf ? nil : ende); return true } ?? false } }
                 if !lauf {
                     Feld(name: T("bis")) { Eingabe(wert: uhr(ende)) { s in uhrzeitLesen(s).map { z.zeiten(start: start, ende: mitUhrzeit(ende, $0.0, $0.1)); return true } ?? false } }

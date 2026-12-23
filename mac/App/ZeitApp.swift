@@ -37,7 +37,17 @@ struct ZeitApp: App {
 }
 
 final class Delegat: NSObject, NSApplicationDelegate {
-    func applicationDidFinishLaunching(_: Notification) { Erscheinung.anwenden() }
+    func applicationDidFinishLaunching(_: Notification) {
+        Erscheinung.anwenden()
+        // Esc schließt Blatt oder Bearbeitung. onExitCommand greift nur mit Cursor in einem Feld; Popover und Menüleiste behalten ihr eigenes Esc
+        NSEvent.addLocalMonitorForEvents(matching: .keyDown) { e in
+            let z = Zustand.einer
+            guard e.keyCode == 53, let w = e.window, w.canBecomeMain, !(w is NSPanel), z.blatt != nil || z.bearbeite != .auswahl else { return e }
+            w.makeFirstResponder(nil)
+            if z.blatt != nil { z.blatt = nil } else { z.bearbeite = .auswahl }
+            return nil
+        }
+    }
     // Fenster zu heißt nicht beendet: Pomodoro und Zeit laufen in der Menüleiste weiter
     func applicationShouldTerminateAfterLastWindowClosed(_: NSApplication) -> Bool { false }
 }
