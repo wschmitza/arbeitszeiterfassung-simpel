@@ -29,11 +29,6 @@ jobs:
         run: |
           set -o pipefail
           xcodebuild test -project Zeiterfassung.xcodeproj -scheme Zeiterfassung -destination 'platform=macOS' -derivedDataPath build 2>&1 | grep -E "error|warning: |failed|passed|Executed|\*\*" 
-      - name: Bilder ins Protokoll
-        if: always()
-        run: |
-          cd "$RUNNER_TEMP/bilder"; for F in *.png; do sips -s format jpeg -s formatOptions 70 "$F" --out "${F%.png}.jpg" >/dev/null; done
-          for F in *.jpg *.pdf; do [ -f "$F" ] && { echo "@@BILD $F"; base64 -b 4000 -i "$F"; echo "@@ENDE"; }; done; rm -f *.jpg
       - uses: actions/upload-artifact@v4
         if: always()
         with: { name: widget-bilder, path: "${{ runner.temp }}/bilder" }
@@ -88,11 +83,6 @@ jobs:
           done
           pluginkit -m -v -p com.apple.widgetkit-extension | grep zeiterfassung
           ls ~/Library/Logs/DiagnosticReports | grep -i zeit || echo "keine Abstürze"
-      - name: Bilder ins Protokoll
-        if: always()
-        run: |
-          cd "$RUNNER_TEMP/bilder"; for F in *.png; do sips -s format jpeg -s formatOptions 70 "$F" --out "${F%.png}.jpg" >/dev/null; done
-          for F in *.jpg *.pdf; do [ -f "$F" ] && { echo "@@BILD $F"; base64 -b 4000 -i "$F"; echo "@@ENDE"; }; done; rm -f *.jpg
       - uses: actions/upload-artifact@v4
         if: always()
         with: { name: app-bilder, path: "${{ runner.temp }}/bilder" }
