@@ -1,0 +1,184 @@
+{
+ "jetzt": 1798036200000,
+ "daten": {
+  "version": 1,
+  "kunden": [
+   {
+    "id": "k1",
+    "name": "Müller & Söhne"
+   }
+  ],
+  "projekte": [
+   {
+    "id": "p1",
+    "kundeId": "k1",
+    "name": "Website-Relaunch",
+    "von": "2026-10-20",
+    "bis": "2026-12-31",
+    "kontingent": 37.5
+   },
+   {
+    "id": "p2",
+    "kundeId": null,
+    "name": "Büro \"intern\"",
+    "von": null,
+    "bis": null,
+    "kontingent": null
+   }
+  ],
+  "unterprojekte": [
+   {
+    "id": "u1",
+    "projektId": "p1",
+    "name": "Konzeption"
+   },
+   {
+    "id": "u2",
+    "projektId": "p1",
+    "name": "Entwürfe"
+   }
+  ],
+  "eintraege": [
+   {
+    "id": "e1",
+    "projektId": "p1",
+    "unterprojektId": "u1",
+    "start": 1792738800000,
+    "ende": 1792767600000,
+    "ort": null,
+    "pause": 1800000
+   },
+   {
+    "id": "e2",
+    "projektId": "p1",
+    "unterprojektId": "u2",
+    "start": 1792998000000,
+    "ende": 1793037600000,
+    "ort": "Büro"
+   },
+   {
+    "id": "e3",
+    "projektId": "p2",
+    "unterprojektId": null,
+    "start": 1797840300000,
+    "ende": 1797875400000,
+    "ort": null,
+    "pause": 2700000
+   },
+   {
+    "id": "e4",
+    "projektId": null,
+    "unterprojektId": null,
+    "start": 1797926400000,
+    "ende": 1797930900000,
+    "ort": null
+   },
+   {
+    "id": "e5",
+    "projektId": "p1",
+    "unterprojektId": null,
+    "start": 1797930900000,
+    "ende": 1797951600000,
+    "ort": null
+   },
+   {
+    "id": "e6",
+    "projektId": "p1",
+    "unterprojektId": "u1",
+    "start": 1798005600000,
+    "ende": 1798023600000,
+    "ort": null
+   }
+  ],
+  "laufend": {
+   "id": "l",
+   "projektId": "p1",
+   "unterprojektId": "u1",
+   "start": 1798025400000,
+   "ort": null,
+   "gewaehlt": 1798025400000,
+   "pause": 600000,
+   "pauseSeit": 1798034400000
+  },
+  "auswahl": {
+   "projektId": "p1",
+   "unterprojektId": "u1"
+  },
+  "orte": [],
+  "auto": true,
+  "konto": {
+   "ab": "2026-10-20",
+   "start": -4500000
+  },
+  "frei": {
+   "2026-11-02": "urlaub",
+   "2026-11-03": "urlaub",
+   "2026-12-21": "krank"
+  },
+  "soll": [
+   8,
+   8,
+   7.5,
+   8,
+   6,
+   null,
+   null
+  ],
+  "zeitraum": "w0"
+ },
+ "kontostand": -1037700000,
+ "kontingent": 113700000,
+ "netto": 8400000,
+ "faelle": {
+  "de-w0": {
+   "csv": "﻿Datum;Beginn;Ende;Pause (h:mm);Dauer (h:mm);Dauer (Std.);Projekt;Unterprojekt;Kunde\r\n21.12.2026;09:05;18:50;0:45;9:00;9,00;\"Büro \"\"intern\"\"\";\"\";\"\"\r\n22.12.2026;09:00;10:15;;1:15;1,25;\"nicht zugeordnet\";\"\";\"\"\r\n22.12.2026;10:15;16:00;;5:45;5,75;\"Website-Relaunch\";\"\";\"Müller & Söhne\"\r\n23.12.2026;07:00;12:00;;5:00;5,00;\"Website-Relaunch\";\"Konzeption\";\"Müller & Söhne\"\r\n\r\nÜberstunden;Soll;Ist;Saldo im Zeitraum;Kontostand gesamt\r\nab 20.10.2026;15:20;23:20;+8:00;-288:15\r\nFreie Tage;\"21.12.2026 krank\"\r\n",
+   "md": "# Arbeitszeiten KW 52\n\n21.12.2026 – 27.12.2026 · gesamt **21:00 h** (21,00 Std.) · davon 1:15 h nicht zugeordnet\n\n## Übersicht\n\n| Projekt | Unterprojekt | Kunde | Stunden |\n|---|---|---|---:|\n| Büro \"intern\" | – | – | 9:00 |\n| Website-Relaunch | – | Müller & Söhne | 5:45 |\n| Website-Relaunch | Konzeption | Müller & Söhne | 5:00 |\n| nicht zugeordnet | – | – | 1:15 |\n| **Summe** | | | **21:00** |\n\n## Kontingente (Stand 23.12.2026)\n\n| Projekt | Kunde | Leistungszeitraum | Kontingent | erfasst | Rest |\n|---|---|---|---:|---:|---:|\n| Website-Relaunch | Müller & Söhne | 20.10.2026 – 31.12.2026 | 37:30 | 31:35 | 5:55 |\n\n## Überstunden (Konto ab 20.10.2026)\n\n| Soll | Ist | Saldo im Zeitraum | Kontostand gesamt |\n|---:|---:|---:|---:|\n| 15:20 | 23:20 | +8:00 | **−288:15** |\n\nFreie Tage: 21.12.2026 krank\n\n## Einträge\n\n| Datum | Zeit | Dauer | Zuordnung |\n|---|---|---:|---|\n| 21.12.2026 | 09:05–18:50 (Pause 0:45) | 9:00 | Büro \"intern\" |\n| 22.12.2026 | 09:00–10:15 | 1:15 | nicht zugeordnet |\n| 22.12.2026 | 10:15–16:00 | 5:45 | Website-Relaunch |\n| 23.12.2026 | 07:00–12:00 | 5:00 | Website-Relaunch · Konzeption |\n",
+   "name": "Arbeitszeiten_2026-12-21_bis_2026-12-27.csv"
+  },
+  "de-w1": {
+   "csv": "﻿Datum;Beginn;Ende;Pause (h:mm);Dauer (h:mm);Dauer (Std.);Projekt;Unterprojekt;Kunde\r\n\r\nÜberstunden;Soll;Ist;Saldo im Zeitraum;Kontostand gesamt\r\nab 20.10.2026;37:30;0:00;-37:30;-288:15\r\n",
+   "md": "# Arbeitszeiten KW 51\n\n14.12.2026 – 20.12.2026 · gesamt **0:00 h** (0,00 Std.)\n\n## Übersicht\n\n| Projekt | Unterprojekt | Kunde | Stunden |\n|---|---|---|---:|\n| **Summe** | | | **0:00** |\n\n## Überstunden (Konto ab 20.10.2026)\n\n| Soll | Ist | Saldo im Zeitraum | Kontostand gesamt |\n|---:|---:|---:|---:|\n| 37:30 | 0:00 | −37:30 | **−288:15** |\n\n## Einträge\n\n| Datum | Zeit | Dauer | Zuordnung |\n|---|---|---:|---|\n",
+   "name": "Arbeitszeiten_2026-12-14_bis_2026-12-20.csv"
+  },
+  "de-m0": {
+   "csv": "﻿Datum;Beginn;Ende;Pause (h:mm);Dauer (h:mm);Dauer (Std.);Projekt;Unterprojekt;Kunde\r\n21.12.2026;09:05;18:50;0:45;9:00;9,00;\"Büro \"\"intern\"\"\";\"\";\"\"\r\n22.12.2026;09:00;10:15;;1:15;1,25;\"nicht zugeordnet\";\"\";\"\"\r\n22.12.2026;10:15;16:00;;5:45;5,75;\"Website-Relaunch\";\"\";\"Müller & Söhne\"\r\n23.12.2026;07:00;12:00;;5:00;5,00;\"Website-Relaunch\";\"Konzeption\";\"Müller & Söhne\"\r\n\r\nÜberstunden;Soll;Ist;Saldo im Zeitraum;Kontostand gesamt\r\nab 20.10.2026;119:50;23:20;-96:30;-288:15\r\nFreie Tage;\"21.12.2026 krank\"\r\n",
+   "md": "# Arbeitszeiten Dezember 2026\n\n01.12.2026 – 31.12.2026 · gesamt **21:00 h** (21,00 Std.) · davon 1:15 h nicht zugeordnet\n\n## Übersicht\n\n| Projekt | Unterprojekt | Kunde | Stunden |\n|---|---|---|---:|\n| Büro \"intern\" | – | – | 9:00 |\n| Website-Relaunch | – | Müller & Söhne | 5:45 |\n| Website-Relaunch | Konzeption | Müller & Söhne | 5:00 |\n| nicht zugeordnet | – | – | 1:15 |\n| **Summe** | | | **21:00** |\n\n## Kontingente (Stand 23.12.2026)\n\n| Projekt | Kunde | Leistungszeitraum | Kontingent | erfasst | Rest |\n|---|---|---|---:|---:|---:|\n| Website-Relaunch | Müller & Söhne | 20.10.2026 – 31.12.2026 | 37:30 | 31:35 | 5:55 |\n\n## Überstunden (Konto ab 20.10.2026)\n\n| Soll | Ist | Saldo im Zeitraum | Kontostand gesamt |\n|---:|---:|---:|---:|\n| 119:50 | 23:20 | −96:30 | **−288:15** |\n\nFreie Tage: 21.12.2026 krank\n\n## Einträge\n\n| Datum | Zeit | Dauer | Zuordnung |\n|---|---|---:|---|\n| 21.12.2026 | 09:05–18:50 (Pause 0:45) | 9:00 | Büro \"intern\" |\n| 22.12.2026 | 09:00–10:15 | 1:15 | nicht zugeordnet |\n| 22.12.2026 | 10:15–16:00 | 5:45 | Website-Relaunch |\n| 23.12.2026 | 07:00–12:00 | 5:00 | Website-Relaunch · Konzeption |\n",
+   "name": "Arbeitszeiten_2026-12-01_bis_2026-12-31.csv"
+  },
+  "de-m1": {
+   "csv": "﻿Datum;Beginn;Ende;Pause (h:mm);Dauer (h:mm);Dauer (Std.);Projekt;Unterprojekt;Kunde\r\n\r\nÜberstunden;Soll;Ist;Saldo im Zeitraum;Kontostand gesamt\r\nab 20.10.2026;142:00;0:00;-142:00;-288:15\r\nFreie Tage;\"02.11.2026 Urlaub, 03.11.2026 Urlaub\"\r\n",
+   "md": "# Arbeitszeiten November 2026\n\n01.11.2026 – 30.11.2026 · gesamt **0:00 h** (0,00 Std.)\n\n## Übersicht\n\n| Projekt | Unterprojekt | Kunde | Stunden |\n|---|---|---|---:|\n| **Summe** | | | **0:00** |\n\n## Überstunden (Konto ab 20.10.2026)\n\n| Soll | Ist | Saldo im Zeitraum | Kontostand gesamt |\n|---:|---:|---:|---:|\n| 142:00 | 0:00 | −142:00 | **−288:15** |\n\nFreie Tage: 02.11.2026 Urlaub, 03.11.2026 Urlaub\n\n## Einträge\n\n| Datum | Zeit | Dauer | Zuordnung |\n|---|---|---:|---|\n",
+   "name": "Arbeitszeiten_2026-11-01_bis_2026-11-30.csv"
+  },
+  "de-lz": {
+   "csv": "﻿Datum;Beginn;Ende;Pause (h:mm);Dauer (h:mm);Dauer (Std.);Projekt;Unterprojekt;Kunde\r\n23.10.2026;09:00;17:00;0:30;7:30;7,50;\"Website-Relaunch\";\"Konzeption\";\"Müller & Söhne\"\r\n26.10.2026;08:00;19:00;;11:00;11,00;\"Website-Relaunch\";\"Entwürfe\";\"Müller & Söhne\"\r\n22.12.2026;10:15;16:00;;5:45;5,75;\"Website-Relaunch\";\"\";\"Müller & Söhne\"\r\n23.12.2026;07:00;12:00;;5:00;5,00;\"Website-Relaunch\";\"Konzeption\";\"Müller & Söhne\"\r\n",
+   "md": "# Arbeitszeiten Website-Relaunch\n\nMüller & Söhne · Leistungszeitraum 20.10.2026 – 31.12.2026 · gesamt **29:15 h** (29,25 Std.)\n\n## Übersicht\n\n| Projekt | Unterprojekt | Kunde | Stunden |\n|---|---|---|---:|\n| Website-Relaunch | – | Müller & Söhne | 5:45 |\n| Website-Relaunch | Entwürfe | Müller & Söhne | 11:00 |\n| Website-Relaunch | Konzeption | Müller & Söhne | 12:30 |\n| **Summe** | | | **29:15** |\n\n## Kontingente (Stand 23.12.2026)\n\n| Projekt | Kunde | Leistungszeitraum | Kontingent | erfasst | Rest |\n|---|---|---|---:|---:|---:|\n| Website-Relaunch | Müller & Söhne | 20.10.2026 – 31.12.2026 | 37:30 | 31:35 | 5:55 |\n\n## Einträge\n\n| Datum | Zeit | Dauer | Zuordnung |\n|---|---|---:|---|\n| 23.10.2026 | 09:00–17:00 (Pause 0:30) | 7:30 | Website-Relaunch · Konzeption |\n| 26.10.2026 | 08:00–19:00 | 11:00 | Website-Relaunch · Entwürfe |\n| 22.12.2026 | 10:15–16:00 | 5:45 | Website-Relaunch |\n| 23.12.2026 | 07:00–12:00 | 5:00 | Website-Relaunch · Konzeption |\n",
+   "name": "Arbeitszeiten_Website-Relaunch_2026-10-20_bis_2026-12-31.csv"
+  },
+  "en-w0": {
+   "csv": "﻿Date,Start,End,Break (h:mm),Duration (h:mm),Duration (hours),Project,Subproject,Client\r\n2026-12-21,09:05,18:50,0:45,9:00,9.00,\"Büro \"\"intern\"\"\",\"\",\"\"\r\n2026-12-22,09:00,10:15,,1:15,1.25,\"unassigned\",\"\",\"\"\r\n2026-12-22,10:15,16:00,,5:45,5.75,\"Website-Relaunch\",\"\",\"Müller & Söhne\"\r\n2026-12-23,07:00,12:00,,5:00,5.00,\"Website-Relaunch\",\"Konzeption\",\"Müller & Söhne\"\r\n\r\nOvertime,Target,Actual,Balance in period,Total balance\r\nfrom 2026-10-20,15:20,23:20,+8:00,-288:15\r\nDays off,\"21 Dec 2026 Sick\"\r\n",
+   "md": "# Timesheet Week 52\n\n21 Dec 2026 – 27 Dec 2026 · total **21:00 h** (21.00 hours) · of which 1:15 h unassigned\n\n## Overview\n\n| Project | Subproject | Client | Hours |\n|---|---|---|---:|\n| Büro \"intern\" | – | – | 9:00 |\n| Website-Relaunch | – | Müller & Söhne | 5:45 |\n| Website-Relaunch | Konzeption | Müller & Söhne | 5:00 |\n| unassigned | – | – | 1:15 |\n| **Total** | | | **21:00** |\n\n## Hour budgets (as of 23 Dec 2026)\n\n| Project | Client | Project period | Budget | Tracked | Left |\n|---|---|---|---:|---:|---:|\n| Website-Relaunch | Müller & Söhne | 20 Oct 2026 – 31 Dec 2026 | 37:30 | 31:35 | 5:55 |\n\n## Overtime (counted from 20 Oct 2026)\n\n| Target | Actual | Balance in period | Total balance |\n|---:|---:|---:|---:|\n| 15:20 | 23:20 | +8:00 | **−288:15** |\n\nDays off: 21 Dec 2026 Sick\n\n## Entries\n\n| Date | Time | Duration | Assignment |\n|---|---|---:|---|\n| 21 Dec 2026 | 09:05–18:50 (break 0:45) | 9:00 | Büro \"intern\" |\n| 22 Dec 2026 | 09:00–10:15 | 1:15 | unassigned |\n| 22 Dec 2026 | 10:15–16:00 | 5:45 | Website-Relaunch |\n| 23 Dec 2026 | 07:00–12:00 | 5:00 | Website-Relaunch · Konzeption |\n",
+   "name": "Timesheet_2026-12-21_to_2026-12-27.csv"
+  },
+  "en-w1": {
+   "csv": "﻿Date,Start,End,Break (h:mm),Duration (h:mm),Duration (hours),Project,Subproject,Client\r\n\r\nOvertime,Target,Actual,Balance in period,Total balance\r\nfrom 2026-10-20,37:30,0:00,-37:30,-288:15\r\n",
+   "md": "# Timesheet Week 51\n\n14 Dec 2026 – 20 Dec 2026 · total **0:00 h** (0.00 hours)\n\n## Overview\n\n| Project | Subproject | Client | Hours |\n|---|---|---|---:|\n| **Total** | | | **0:00** |\n\n## Overtime (counted from 20 Oct 2026)\n\n| Target | Actual | Balance in period | Total balance |\n|---:|---:|---:|---:|\n| 37:30 | 0:00 | −37:30 | **−288:15** |\n\n## Entries\n\n| Date | Time | Duration | Assignment |\n|---|---|---:|---|\n",
+   "name": "Timesheet_2026-12-14_to_2026-12-20.csv"
+  },
+  "en-m0": {
+   "csv": "﻿Date,Start,End,Break (h:mm),Duration (h:mm),Duration (hours),Project,Subproject,Client\r\n2026-12-21,09:05,18:50,0:45,9:00,9.00,\"Büro \"\"intern\"\"\",\"\",\"\"\r\n2026-12-22,09:00,10:15,,1:15,1.25,\"unassigned\",\"\",\"\"\r\n2026-12-22,10:15,16:00,,5:45,5.75,\"Website-Relaunch\",\"\",\"Müller & Söhne\"\r\n2026-12-23,07:00,12:00,,5:00,5.00,\"Website-Relaunch\",\"Konzeption\",\"Müller & Söhne\"\r\n\r\nOvertime,Target,Actual,Balance in period,Total balance\r\nfrom 2026-10-20,119:50,23:20,-96:30,-288:15\r\nDays off,\"21 Dec 2026 Sick\"\r\n",
+   "md": "# Timesheet December 2026\n\n1 Dec 2026 – 31 Dec 2026 · total **21:00 h** (21.00 hours) · of which 1:15 h unassigned\n\n## Overview\n\n| Project | Subproject | Client | Hours |\n|---|---|---|---:|\n| Büro \"intern\" | – | – | 9:00 |\n| Website-Relaunch | – | Müller & Söhne | 5:45 |\n| Website-Relaunch | Konzeption | Müller & Söhne | 5:00 |\n| unassigned | – | – | 1:15 |\n| **Total** | | | **21:00** |\n\n## Hour budgets (as of 23 Dec 2026)\n\n| Project | Client | Project period | Budget | Tracked | Left |\n|---|---|---|---:|---:|---:|\n| Website-Relaunch | Müller & Söhne | 20 Oct 2026 – 31 Dec 2026 | 37:30 | 31:35 | 5:55 |\n\n## Overtime (counted from 20 Oct 2026)\n\n| Target | Actual | Balance in period | Total balance |\n|---:|---:|---:|---:|\n| 119:50 | 23:20 | −96:30 | **−288:15** |\n\nDays off: 21 Dec 2026 Sick\n\n## Entries\n\n| Date | Time | Duration | Assignment |\n|---|---|---:|---|\n| 21 Dec 2026 | 09:05–18:50 (break 0:45) | 9:00 | Büro \"intern\" |\n| 22 Dec 2026 | 09:00–10:15 | 1:15 | unassigned |\n| 22 Dec 2026 | 10:15–16:00 | 5:45 | Website-Relaunch |\n| 23 Dec 2026 | 07:00–12:00 | 5:00 | Website-Relaunch · Konzeption |\n",
+   "name": "Timesheet_2026-12-01_to_2026-12-31.csv"
+  },
+  "en-m1": {
+   "csv": "﻿Date,Start,End,Break (h:mm),Duration (h:mm),Duration (hours),Project,Subproject,Client\r\n\r\nOvertime,Target,Actual,Balance in period,Total balance\r\nfrom 2026-10-20,142:00,0:00,-142:00,-288:15\r\nDays off,\"2 Nov 2026 Vacation, 3 Nov 2026 Vacation\"\r\n",
+   "md": "# Timesheet November 2026\n\n1 Nov 2026 – 30 Nov 2026 · total **0:00 h** (0.00 hours)\n\n## Overview\n\n| Project | Subproject | Client | Hours |\n|---|---|---|---:|\n| **Total** | | | **0:00** |\n\n## Overtime (counted from 20 Oct 2026)\n\n| Target | Actual | Balance in period | Total balance |\n|---:|---:|---:|---:|\n| 142:00 | 0:00 | −142:00 | **−288:15** |\n\nDays off: 2 Nov 2026 Vacation, 3 Nov 2026 Vacation\n\n## Entries\n\n| Date | Time | Duration | Assignment |\n|---|---|---:|---|\n",
+   "name": "Timesheet_2026-11-01_to_2026-11-30.csv"
+  },
+  "en-lz": {
+   "csv": "﻿Date,Start,End,Break (h:mm),Duration (h:mm),Duration (hours),Project,Subproject,Client\r\n2026-10-23,09:00,17:00,0:30,7:30,7.50,\"Website-Relaunch\",\"Konzeption\",\"Müller & Söhne\"\r\n2026-10-26,08:00,19:00,,11:00,11.00,\"Website-Relaunch\",\"Entwürfe\",\"Müller & Söhne\"\r\n2026-12-22,10:15,16:00,,5:45,5.75,\"Website-Relaunch\",\"\",\"Müller & Söhne\"\r\n2026-12-23,07:00,12:00,,5:00,5.00,\"Website-Relaunch\",\"Konzeption\",\"Müller & Söhne\"\r\n",
+   "md": "# Timesheet Website-Relaunch\n\nMüller & Söhne · Project period 20 Oct 2026 – 31 Dec 2026 · total **29:15 h** (29.25 hours)\n\n## Overview\n\n| Project | Subproject | Client | Hours |\n|---|---|---|---:|\n| Website-Relaunch | – | Müller & Söhne | 5:45 |\n| Website-Relaunch | Entwürfe | Müller & Söhne | 11:00 |\n| Website-Relaunch | Konzeption | Müller & Söhne | 12:30 |\n| **Total** | | | **29:15** |\n\n## Hour budgets (as of 23 Dec 2026)\n\n| Project | Client | Project period | Budget | Tracked | Left |\n|---|---|---|---:|---:|---:|\n| Website-Relaunch | Müller & Söhne | 20 Oct 2026 – 31 Dec 2026 | 37:30 | 31:35 | 5:55 |\n\n## Entries\n\n| Date | Time | Duration | Assignment |\n|---|---|---:|---|\n| 23 Oct 2026 | 09:00–17:00 (break 0:30) | 7:30 | Website-Relaunch · Konzeption |\n| 26 Oct 2026 | 08:00–19:00 | 11:00 | Website-Relaunch · Entwürfe |\n| 22 Dec 2026 | 10:15–16:00 | 5:45 | Website-Relaunch |\n| 23 Dec 2026 | 07:00–12:00 | 5:00 | Website-Relaunch · Konzeption |\n",
+   "name": "Timesheet_Website-Relaunch_2026-10-20_to_2026-12-31.csv"
+  }
+ }
+}

@@ -1,17 +1,61 @@
+# Baut die Mac-App samt Widget, prüft sie und legt App und Bildschirmfotos als Artefakte ab.
 name: Mac-App
 on:
   push:
-    paths: ['mac/**', '.github/workflows/mac.yml']
+    paths: ['mac/**', 'js/daten.js', 'js/export.js', 'js/format.js', 'js/sprache.js', '.github/workflows/mac.yml']
   workflow_dispatch:
 permissions:
   contents: read
+concurrency: { group: mac-${{ github.ref }}, cancel-in-progress: true }
 jobs:
   bauen:
-    runs-on: macos-26
+    runs-on: macos-15
     timeout-minutes: 40
+    defaults: { run: { working-directory: mac } }
     steps:
       - uses: actions/checkout@v4
-      - run: |
-          sw_vers; ls -d /Applications/Xcode*; xcodebuild -version; which xcodegen; mkdir aus; sw_vers > aus/info.txt
+      - name: Vorbereiten
+        run: |
+          sw_vers; xcodebuild -version
+          which xcodegen || brew install --quiet xcodegen
+          node werkzeuge/sprache.mjs && TZ=Europe/Berlin node werkzeuge/vergleich.mjs
+          git diff --exit-code -- Ressourcen/en.json Tests/vergleich.json
+          xcodegen
+          mkdir -p "$RUNNER_TEMP/bilder"
+      - name: Tests
+        env: { TEST_RUNNER_ZEIT_ORDNER: /tmp/zeit-test, TEST_RUNNER_ZEIT_BILDER: "${{ runner.temp }}/bilder" }
+        run: |
+          set -o pipefail
+          xcodebuild test -project Zeiterfassung.xcodeproj -scheme Zeiterfassung -destination 'platform=macOS' -derivedDataPath build 2>&1 | grep -E "error|warning: |failed|passed|Executed|\*\*" 
+      - name: App bauen
+        if: success() || failure()
+        run: |
+          set -o pipefail
+          xcodebuild build -project Zeiterfassung.xcodeproj -scheme Zeiterfassung -configuration Release -destination 'generic/platform=macOS' -derivedDataPath build ONLY_ACTIVE_ARCH=NO 2>&1 | grep -E "error|\*\*"
+          APP=build/Build/Products/Release/Zeiterfassung.app
+          codesign --verify --deep --strict --verbose=2 $APP
+          codesign -d --entitlements - $APP/Contents/PlugIns/ZeitWidget.appex
+          lipo -archs $APP/Contents/MacOS/Zeiterfassung; ls -R $APP/Contents | head -60
+          ditto -c -k --keepParent $APP Zeiterfassung-Mac.zip; ditto $APP /Applications/Zeiterfassung.app
+      - name: Bildschirmfotos
+        if: success() || failure()
+        run: |
+          B="$RUNNER_TEMP/bilder"; O="$HOME/Library/Application Support/Zeiterfassung"; mkdir -p "$O"
+          node werkzeuge/demo.mjs > "$O/daten.json"; printf de > "$O/sprache"
+          for S in light dark; do
+            defaults write io.github.wschmitza.zeiterfassung zeit.theme $S
+            open /Applications/Zeiterfassung.app; sleep 8
+            screencapture -x "$B/app-$S.png"
+            osascript -e 'tell application "System Events" to tell process "Zeiterfassung" to click menu bar item 1 of menu bar 2' || true
+            sleep 2; screencapture -x "$B/pomodoro-$S.png"
+            pgrep -x Zeiterfassung || echo "::error::App läuft nicht"
+            pkill -x Zeiterfassung; sleep 1
+          done
+          pluginkit -m -v -p com.apple.widgetkit-extension | grep zeiterfassung
+          ls ~/Library/Logs/DiagnosticReports | grep -i zeit || echo "keine Abstürze"
       - uses: actions/upload-artifact@v4
-        with: { name: probe, path: aus }
+        if: always()
+        with: { name: bilder, path: "${{ runner.temp }}/bilder" }
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: Zeiterfassung-Mac, path: mac/Zeiterfassung-Mac.zip }

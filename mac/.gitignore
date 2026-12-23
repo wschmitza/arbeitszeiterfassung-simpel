@@ -1,0 +1,4 @@
+*.xcodeproj
+Widget/Info.plist
+Widget/ZeitWidget.entitlements
+build/

@@ -1,0 +1,96 @@
+import XCTest
+
+final class KernTests: XCTestCase {
+    struct Vergleich: Decodable { struct Fall: Decodable { var csv: String; var md: String; var name: String }
+        var jetzt: Ms; var kontostand: Ms; var kontingent: Ms; var netto: Ms; var faelle: [String: Fall] }
+    var v: Vergleich!, d: Daten!
+
+    override func setUpWithError() throws {
+        NSTimeZone.default = TimeZone(identifier: "Europe/Berlin")!
+        Sprache.aktuell = .de
+        let json = try Data(contentsOf: buendel.url(forResource: "vergleich", withExtension: "json")!)
+        v = try JSONDecoder().decode(Vergleich.self, from: json)
+        let o = try JSONSerialization.jsonObject(with: json) as! [String: Any]
+        d = try Daten.lesen(JSONSerialization.data(withJSONObject: o["daten"]!))
+    }
+
+    /// Dieselben Ergebnisse wie die iPhone-App
+    func testGleichWieIPhone() {
+        XCTAssertEqual(d.kontostand(v.jetzt), v.kontostand)
+        XCTAssertEqual(d.kontingentStand(d.projekte[0], v.jetzt).ms, v.kontingent)
+        XCTAssertEqual(d.laufend!.netto(v.jetzt), v.netto)
+        for (k, f) in v.faelle {
+            let t = k.split(separator: "-").map(String.init)
+            Sprache.aktuell = Sprache(rawValue: t[0])!; d.zeitraum = t[1]
+            let b = d.bericht(v.jetzt)
+            XCTAssertEqual(b.csv(d), f.csv, k)
+            // Nur das Standdatum hängt am heutigen Tag
+            XCTAssertEqual(b.markdown(d).replacingOccurrences(of: datum(jetztMs()), with: "X"), f.md.replacingOccurrences(of: datum(v.jetzt), with: "X").replacingOccurrences(of: datum(jetztMs()), with: "X"), k)
+            XCTAssertEqual(b.dateiname("csv"), f.name, k)
+        }
+    }
+    func testJsonHinUndZurueck() throws { XCTAssertEqual(try Daten.lesen(d.json()), d) }
+
+    func testAlteSicherungMitKunden() throws {
+        let alt = #"{"version":1,"kunden":[{"id":"k","name":"A"}],"projekte":[],"unterprojekte":[],"orte":[],"eintraege":[{"id":"e","kundeId":"k","start":0,"ende":3600000},{"id":"f","kundeId":"k","start":0,"ende":3600000}]}"#
+        let x = try Daten.lesen(Data(alt.utf8))
+        XCTAssertEqual(x.projekte.map(\.name), ["A"]); XCTAssertEqual(x.eintraege.map(\.projektId), [x.projekte[0].id, x.projekte[0].id])
+        XCTAssertThrowsError(try Daten.lesen(Data(#"{"foo":1}"#.utf8)))
+    }
+
+    func testAblauf() {
+        var x = Daten(); x.projekte = [Projekt(id: "a", name: "A"), Projekt(id: "b", name: "B")]
+        let t0: Ms = 1_766_000_000_000
+        x.umschalten(t0); XCTAssertEqual(x.lage, .laeuft)
+        x.waehle(.projekt, "a", t0 + 30 * MINUTE); XCTAssertEqual(x.laufend?.projektId, "a", "offene Zeit wird zugeordnet"); XCTAssertEqual(x.eintraege.count, 0)
+        x.blaettern(.projekt, 1, t0 + 31 * MINUTE); XCTAssertEqual(x.laufend?.projektId, "b", "innerhalb von 2 Min. gilt die Wahl für denselben Eintrag"); XCTAssertEqual(x.laufend?.start, t0)
+        x.blaettern(.projekt, 1, t0 + 40 * MINUTE); XCTAssertEqual(x.eintraege.count, 1, "später beginnt ein neuer Eintrag"); XCTAssertEqual(x.eintraege[0].netto, 40 * MINUTE)
+        x.pauseKnopf(t0 + 50 * MINUTE); XCTAssertEqual(x.lage, .pause)
+        x.umschalten(t0 + 60 * MINUTE); XCTAssertEqual(x.laufend?.netto(t0 + 70 * MINUTE), 20 * MINUTE)
+        x.pauseKnopf(t0 + 80 * MINUTE); x.pauseKnopf(t0 + 200 * MINUTE)
+        XCTAssertEqual(x.lage, .bereit); XCTAssertEqual(x.eintraege[1].netto, 30 * MINUTE, "Stopp in der Pause endet mit Pausenbeginn")
+        x.umschalten(t0); XCTAssertNotNil(x.umschalten(t0 + 30e3)); XCTAssertEqual(x.eintraege.count, 2, "unter 1 Minute verworfen")
+        x.entfernen(projekt: "a"); XCTAssertEqual(x.projekte.count, 2, "benutztes Projekt bleibt")
+    }
+
+    func testEingaben() {
+        XCTAssertEqual(stundenLesen("-1:15"), -75 * MINUTE); XCTAssertEqual(stundenLesen("2,5"), 150 * MINUTE); XCTAssertEqual(stundenLesen("+3:30"), 210 * MINUTE)
+        XCTAssertEqual(stundenLesen(""), 0); XCTAssertNil(stundenLesen("1:75")); XCTAssertNil(stundenLesen("abc"))
+        XCTAssertTrue(uhrzeitLesen("930")! == (9, 30)); XCTAssertTrue(uhrzeitLesen("9")! == (9, 0)); XCTAssertTrue(uhrzeitLesen("17.05")! == (17, 5)); XCTAssertNil(uhrzeitLesen("25:00")); XCTAssertNil(uhrzeitLesen("x"))
+        XCTAssertEqual(zahlLesen("7,5"), 7.5); XCTAssertNil(zahlLesen("-1")); XCTAssertNil(zahlLesen(""))
+    }
+
+    func testPomodoro() {
+        var p = Pomodoro(); let t0: Ms = 1_766_000_000_000; var t = t0
+        p.umschalten(t); t += 10 * MINUTE; p.umschalten(t); XCTAssertEqual(p.verbleibend(t + STUNDE), 15 * MINUTE, "angehalten")
+        p.umschalten(t); XCTAssertNil(p.pruefen(t + 14 * MINUTE)); t += 15 * MINUTE
+        XCTAssertEqual(p.pruefen(t), .fokus); XCTAssertEqual(p.phase, .kurz); XCTAssertFalse(p.laeuft, "ohne Automatik wartet die Pause")
+        p.regeln.auto = true
+        for i in 2...4 {
+            p.weiter(t, fertig: true, starten: true); XCTAssertEqual(p.phase, .fokus); t += 25 * MINUTE
+            XCTAssertEqual(p.pruefen(t), .fokus); XCTAssertEqual(p.phase, i == 4 ? .lang : .kurz); XCTAssertTrue(p.laeuft)
+        }
+        t += 15 * MINUTE; XCTAssertEqual(p.pruefen(t), .lang); XCTAssertEqual(p.phase, .fokus); XCTAssertEqual(p.erledigt, 0); XCTAssertEqual(p.heuteFertig(t), 4)
+        XCTAssertEqual(p.pruefen(t + 3 * STUNDE), .fokus); XCTAssertFalse(p.laeuft, "nach dem Ruhezustand nicht von selbst weiter")
+        p = Pomodoro(); p.weiter(t, fertig: false, starten: false); XCTAssertEqual(p.erledigt, 0, "übersprungen zählt nicht")
+    }
+
+    func testSpeicher() async throws {
+        // ZEIT_ORDNER zeigt in den Tests auf einen eigenen Ordner (siehe Workflow), nie auf echte Daten
+        try XCTSkipIf(ProcessInfo.processInfo.environment["ZEIT_ORDNER"] == nil)
+        try? FileManager.default.removeItem(at: Speicher.ordner)
+        XCTAssertEqual(try Speicher.laden(), Daten())
+        DispatchQueue.concurrentPerform(iterations: 40) { i in _ = try? Speicher.aendern { $0.kunden.append(Kunde(id: "\(i)", name: "")) } }
+        XCTAssertEqual(try Speicher.laden().kunden.count, 40, "gleichzeitige Änderungen gehen nicht verloren")
+        try Speicher.aendern { $0.projekte = [Projekt(id: "a", name: "A"), Projekt(id: "b", name: "B")] }
+        // Die Knöpfe des Widgets
+        _ = try await BlaetternIntent(.projekt, 1).perform(); XCTAssertEqual(try Speicher.laden().auswahl.projektId, "a")
+        _ = try await BlaetternIntent(.projekt, -1).perform(); XCTAssertEqual(try Speicher.laden().auswahl.projektId, "b")
+        _ = try await UmschaltenIntent().perform(); XCTAssertEqual(try Speicher.laden().laufend?.projektId, "b")
+        _ = try await PauseIntent().perform(); XCTAssertEqual(try Speicher.laden().lage, .pause)
+        // Defekte Datei wird nie überschrieben
+        try Data("kaputt".utf8).write(to: Speicher.datei)
+        XCTAssertThrowsError(try Speicher.aendern { $0.start() })
+        XCTAssertEqual(try String(contentsOf: Speicher.datei, encoding: .utf8), "kaputt")
+    }
+}

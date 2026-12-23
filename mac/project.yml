@@ -1,0 +1,86 @@
+# Projektbeschreibung für XcodeGen: `cd mac && xcodegen` erzeugt Zeiterfassung.xcodeproj
+name: Zeiterfassung
+options:
+  bundleIdPrefix: io.github.wschmitza
+  deploymentTarget: { macOS: "14.0" } # bedienbare Widgets gibt es ab macOS 14
+  developmentLanguage: de
+  createIntermediateGroups: true
+settings:
+  base:
+    SWIFT_VERSION: "5.0"
+    MARKETING_VERSION: "1.0"
+    CURRENT_PROJECT_VERSION: "1"
+    CODE_SIGN_STYLE: Manual
+    CODE_SIGN_IDENTITY: "-" # ohne Apple-Entwicklerkonto: nur lokal signiert
+    GENERATE_INFOPLIST_FILE: YES
+    INFOPLIST_KEY_ATSApplicationFontsPath: Schriften
+    ENABLE_USER_SCRIPT_SANDBOXING: NO
+    LD_RUNPATH_SEARCH_PATHS: ["$(inherited)", "@executable_path/../Frameworks", "@executable_path/../../../../Frameworks"]
+targets:
+  Zeiterfassung:
+    type: application
+    platform: macOS
+    sources:
+      - Kern
+      - Design
+      - App
+      - Pomodoro
+      - Ressourcen/Farben.xcassets
+      - Ressourcen/App.xcassets
+      - Ressourcen/en.json
+      - { path: Ressourcen/Schriften, type: folder }
+    dependencies:
+      - target: ZeitWidget
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: io.github.wschmitza.zeiterfassung
+        PRODUCT_NAME: Zeiterfassung
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+        INFOPLIST_KEY_LSApplicationCategoryType: public.app-category.productivity
+        INFOPLIST_KEY_CFBundleDisplayName: Zeiterfassung
+    scheme:
+      testTargets: [ZeitTests]
+  ZeitWidget:
+    type: app-extension
+    platform: macOS
+    sources:
+      - Kern
+      - Design
+      - Widget
+      - Ressourcen/Farben.xcassets
+      - Ressourcen/en.json
+      - { path: Ressourcen/Schriften, type: folder }
+    info:
+      path: Widget/Info.plist
+      properties:
+        CFBundleDisplayName: Zeiterfassung
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        ATSApplicationFontsPath: Schriften
+        NSExtension: { NSExtensionPointIdentifier: com.apple.widgetkit-extension }
+    entitlements:
+      path: Widget/ZeitWidget.entitlements
+      properties:
+        com.apple.security.app-sandbox: true
+        # Gemeinsamer Datenordner mit der App. Eine App-Gruppe bräuchte ein Apple-Entwicklerkonto.
+        com.apple.security.temporary-exception.files.home-relative-path.read-write: ["/Library/Application Support/Zeiterfassung/"]
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: io.github.wschmitza.zeiterfassung.widget
+        GENERATE_INFOPLIST_FILE: NO
+  ZeitTests:
+    type: bundle.unit-test
+    platform: macOS
+    sources:
+      - Kern
+      - Design
+      - App/PDF.swift
+      - Widget/WidgetAnsicht.swift
+      - Widget/Intents.swift
+      - path: Tests
+      - Ressourcen/Farben.xcassets
+      - Ressourcen/en.json
+      - { path: Ressourcen/Schriften, type: folder }
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: io.github.wschmitza.zeiterfassung.tests

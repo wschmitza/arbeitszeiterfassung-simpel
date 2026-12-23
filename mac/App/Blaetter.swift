@@ -1,0 +1,187 @@
+// Eingabefenster über dem Hauptfenster: Projekt, Unterprojekte, freie Tage.
+import SwiftUI
+
+struct BlattEbene: View {
+    @Environment(Zustand.self) private var z
+    var body: some View {
+        ZStack {
+            if let b = z.blatt {
+                Color.black.opacity(0.28).onTapGesture { z.blatt = nil }.transition(.opacity)
+                VStack(alignment: .leading, spacing: 14) {
+                    switch b {
+                    case .projekt(let neu): reiter(neu ? "neu" : "bearbeiten"); ProjektBlatt(neu: neu).id(neu)
+                    case .unterprojekte: reiter("unter"); UnterprojektBlatt()
+                    case .frei: FreiBlatt()
+                    }
+                }
+                .padding(24).frame(width: 440).background(rund(32).fill(Color.bg).shadow(color: .black.opacity(0.3), radius: 30, y: 12))
+                .overlay(alignment: .topTrailing) { if b == .frei { Button { z.blatt = nil } label: { RundSymbol(symbol: "xmark", groesse: 30) }.buttonStyle(.tasten).padding(18).accessibilityLabel(T("Schließen")) } }
+                .transition(.scale(scale: 0.96).combined(with: .opacity))
+            }
+        }.animation(.spring(duration: 0.3), value: z.blatt)
+    }
+    private func reiter(_ aktiv: String) -> some View {
+        Segmente(werte: [("neu", T("Neues Projekt")), ("unter", T("Unterprojekte")), ("bearbeiten", T("Bearbeiten"))], auswahl: aktiv, spalten: 3,
+                 gesperrt: z.d.auswahl.projektId == nil ? ["unter", "bearbeiten"] : []) { z.blatt = $0 == "unter" ? .unterprojekte : .projekt(neu: $0 == "neu") }
+    }
+}
+
+private struct ProjektBlatt: View {
+    @Environment(Zustand.self) private var z
+    var neu: Bool
+    @State private var name = ""
+    @State private var kunde = ""
+    @State private var kontingent = ""
+    @State private var von: String?
+    @State private var bis: String?
+    @FocusState private var fokus: Bool
+
+    var body: some View {
+        let p = neu ? nil : z.d.projekt(z.d.auswahl.projektId)
+        Group {
+            Hinweis(neu ? T("Kunde, Leistungszeitraum und Kontingent sind optional.") : T("„{n}“ bearbeiten", ["n": p?.name ?? ""]))
+            Feld(name: T("Name")) { text($name, T("z. B. Website-Relaunch")).focused($fokus) }
+            Feld(name: T("Kunde")) {
+                HStack {
+                    text($kunde, T("optional"))
+                    if !z.d.kunden.isEmpty { Menu("") { ForEach(z.d.kunden.sorted { $0.name < $1.name }) { k in Button(k.name) { kunde = k.name } } }.menuStyle(.borderlessButton).frame(width: 18).accessibilityLabel(T("Kunde")) }
+                }
+            }
+            HStack(spacing: 10) { DatumFeld(name: T("Leistung ab"), wert: von, leerbar: true) { von = $0 }; DatumFeld(name: T("bis"), wert: bis, leerbar: true) { bis = $0 } }
+            Feld(name: T("Stundenkontingent")) { text($kontingent, T("optional, z. B. 40")) }
+            HStack {
+                if let p { Verweis(T("Projekt entfernen"), warn: true) { entfernen(p) } }
+                Spacer()
+                Kapsel(T("Abbrechen")) { z.blatt = nil }
+                Kapsel(neu ? T("Anlegen") : T("Speichern"), hervor: true) { speichern(p) }
+            }
+        }
+        .onSubmit { speichern(p) }
+        .onAppear {
+            if let p { name = p.name; kunde = z.d.kunde(p.kundeId)?.name ?? ""; von = p.von; bis = p.bis; kontingent = p.kontingent.map(zahl) ?? "" }
+            DispatchQueue.main.async { fokus = true }
+        }
+    }
+    private func text(_ t: Binding<String>, _ platzhalter: String) -> some View {
+        TextField("", text: t, prompt: Text(platzhalter).foregroundStyle(Color.mut.opacity(0.7))).textFieldStyle(.plain).font(.geist(14, .mittel)).foregroundStyle(Color.ink)
+    }
+    private func speichern(_ alt: Projekt?) {
+        let n = name.trimmingCharacters(in: .whitespaces), k = kunde.trimmingCharacters(in: .whitespaces), kt = kontingent.trimmingCharacters(in: .whitespaces), stunden = zahlLesen(kt)
+        if n.isEmpty { return z.zeige(T("Bitte einen Projektnamen eingeben")) }
+        if !kt.isEmpty, (stunden ?? 0) <= 0 { return z.zeige(T("Kontingent bitte als Zahl in Stunden, z. B. 40 oder 37,5")) }
+        if let von, let bis, von > bis { return z.zeige(T("Leistungszeitraum: Beginn liegt nach dem Ende")) }
+        if z.d.projekte.contains(where: { $0.id != alt?.id && $0.name.lowercased() == n.lowercased() }) { return z.zeige(T("Projekt „{n}“ gibt es schon", ["n": n])) }
+        z.tu { d in
+            var kundeId: String?
+            if !k.isEmpty {
+                kundeId = d.kunden.first { $0.name.lowercased() == k.lowercased() }?.id
+                if kundeId == nil { let neuer = Kunde(id: neueId(), name: k); d.kunden.append(neuer); kundeId = neuer.id }
+            }
+            let p = Projekt(id: alt?.id ?? neueId(), kundeId: kundeId, name: n, von: von, bis: bis, kontingent: stunden)
+            if let i = d.projekte.firstIndex(where: { $0.id == p.id }) { d.projekte[i] = p; d.kundenAufraeumen(); return T("„{n}“ gespeichert", ["n": n]) }
+            d.projekte.append(p); d.kundenAufraeumen()
+            d.waehle(.projekt, p.id)
+            return T("Projekt „{n}“ angelegt", ["n": n])
+        }
+        z.blatt = nil
+    }
+    private func entfernen(_ p: Projekt) {
+        if z.d.benutzt(projekt: p.id) { return z.zeige(T("„{n}“ hat erfasste Zeiten – nur ändern möglich", ["n": p.name])) }
+        guard z.bestaetigt(T(z.d.unterprojekteVon(p.id).isEmpty ? "„{n}“ entfernen?" : "„{n}“ samt Unterprojekten entfernen?", ["n": p.name]), T("Entfernen")) else { return }
+        z.tu { $0.entfernen(projekt: p.id); return T("„{n}“ entfernt", ["n": p.name]) }
+        z.blatt = nil
+    }
+}
+
+private struct UnterprojektBlatt: View {
+    @Environment(Zustand.self) private var z
+    @State private var neu = ""
+    @FocusState private var fokus: Bool
+    var body: some View {
+        let p = z.d.projekt(z.d.auswahl.projektId), liste = z.d.unterprojekteVon(p?.id)
+        Hinweis(T("Neues Unterprojekt für „{n}“", ["n": p?.name ?? ""]))
+        HStack(spacing: 10) {
+            TextField("", text: $neu, prompt: Text(T("Unterprojektname …")).foregroundStyle(Color.mut.opacity(0.7))).textFieldStyle(.plain).font(.geist(14, .mittel)).foregroundStyle(Color.ink).focused($fokus).onSubmit(anlegen)
+                .padding(.horizontal, 16).frame(height: 40).eingelassen(Capsule(), 3.5)
+            Kapsel(T("Anlegen"), hervor: true, tu: anlegen)
+        }.onAppear { DispatchQueue.main.async { fokus = true } }
+        if !liste.isEmpty {
+            Hinweis(T("Zum Umbenennen in den Namen klicken."))
+            ScrollView {
+                VStack(spacing: 8) {
+                    ForEach(liste) { u in
+                        HStack {
+                            Eingabe(wert: u.name) { umbenennen(u, $0) }
+                            Button { entfernen(u) } label: { RundSymbol(symbol: "xmark", groesse: 26) }.buttonStyle(.tasten).accessibilityLabel(T("„{n}“ entfernen?", ["n": u.name]))
+                        }.padding(.leading, 14).padding(.trailing, 7).frame(height: 38).eingelassen(Capsule(), 3)
+                    }
+                }.padding(2)
+            }.frame(maxHeight: 220).fixedSize(horizontal: false, vertical: true)
+        }
+        HStack { Spacer(); Kapsel(T("Fertig")) { NSApp.keyWindow?.makeFirstResponder(nil); z.blatt = nil } }
+    }
+    private func doppelt(_ n: String, ausser id: String? = nil) -> Bool { z.d.unterprojekteVon(z.d.auswahl.projektId).contains { $0.id != id && $0.name.lowercased() == n.lowercased() } }
+    private func anlegen() {
+        let n = neu.trimmingCharacters(in: .whitespaces)
+        guard !n.isEmpty, let p = z.d.auswahl.projektId else { return }
+        if doppelt(n) { return z.zeige(T("„{n}“ gibt es hier schon", ["n": n])) }
+        z.tu { d in
+            let u = Unterprojekt(id: neueId(), projektId: p, name: n)
+            d.unterprojekte.append(u); d.waehle(.unterprojekt, u.id)
+            return T("Unterprojekt „{n}“ angelegt", ["n": n])
+        }
+        neu = ""
+    }
+    private func umbenennen(_ u: Unterprojekt, _ text: String) -> Bool {
+        let n = text.trimmingCharacters(in: .whitespaces)
+        if n.isEmpty { return false }
+        if doppelt(n, ausser: u.id) { z.zeige(T("„{n}“ gibt es hier schon", ["n": n])); return false }
+        z.tu { d in if let i = d.unterprojekte.firstIndex(where: { $0.id == u.id }) { d.unterprojekte[i].name = n }; return nil }
+        return true
+    }
+    private func entfernen(_ u: Unterprojekt) {
+        if z.d.benutzt(unterprojekt: u.id) { return z.zeige(T("„{n}“ hat erfasste Zeiten – nur ändern möglich", ["n": u.name])) }
+        guard z.bestaetigt(T("„{n}“ entfernen?", ["n": u.name]), T("Entfernen")) else { return }
+        z.tu { $0.entfernen(unterprojekt: u.id); return T("„{n}“ entfernt", ["n": u.name]) }
+    }
+}
+
+private struct FreiBlatt: View {
+    @Environment(Zustand.self) private var z
+    @State private var von: String?
+    @State private var bis: String?
+    @State private var art = "urlaub"
+    var body: some View {
+        VStack(alignment: .leading, spacing: 2) { Titel(T("Freie Tage")); Hinweis(T("Urlaub, Krankheit, Feiertag: an diesen Tagen gilt kein Soll.")) }
+        HStack(spacing: 10) { DatumFeld(name: T("von"), wert: von, leerbar: true) { von = $0 }; DatumFeld(name: T("bis (optional)"), wert: bis, leerbar: true) { bis = $0 } }
+        HStack(spacing: 12) {
+            Segmente(werte: ["urlaub", "krank", "feiertag"].map { ($0, T(FREI[$0]!)) }, auswahl: art, spalten: 3) { art = $0 }
+            Kapsel(T("Eintragen"), hervor: true, tu: eintragen)
+        }
+        let bereiche = z.d.freiBereiche()
+        if !bereiche.isEmpty {
+            ScrollView {
+                VStack(spacing: 6) {
+                    ForEach(bereiche, id: \.von) { r in
+                        HStack {
+                            Text(r.von == r.bis ? datum(tagBeginn(r.von)) : "\(datum(tagBeginn(r.von))) – \(datum(tagBeginn(r.bis)))").font(.geist(13, .halbfett)).monospacedDigit().foregroundStyle(Color.ink)
+                            Spacer(); Text(T(FREI[r.art] ?? r.art)).font(.geist(13)).foregroundStyle(Color.mut)
+                            Button { z.tu { d in r.tage.forEach { d.frei[$0] = nil }; return nil } } label: { RundSymbol(symbol: "xmark", groesse: 26) }.buttonStyle(.tasten).accessibilityLabel(T("Freie Tage entfernen"))
+                        }.padding(.horizontal, 6).frame(height: 34)
+                    }
+                }
+            }.frame(maxHeight: 220).fixedSize(horizontal: false, vertical: true)
+        }
+    }
+    private func eintragen() {
+        guard let von else { return z.zeige(T("Bitte ein Datum wählen")) }
+        let ende = bis ?? von, art = art
+        if ende < von { return z.zeige(T("„bis“ liegt vor „von“")) }
+        z.tu { d in
+            var t = tagBeginn(von), n = 0
+            while tagSchluessel(t) <= ende, n < 366 { d.frei[tagSchluessel(t)] = art; t = plusTage(t, 1); n += 1 }
+            return T(n == 1 ? "1 Tag eingetragen: {a}" : "{n} Tage eingetragen: {a}", ["n": n, "a": T(FREI[art]!)])
+        }
+        self.von = nil; bis = nil
+    }
+}
