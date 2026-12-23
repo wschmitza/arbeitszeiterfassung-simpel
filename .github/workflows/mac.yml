@@ -1,0 +1,17 @@
+name: Mac-App
+on:
+  push:
+    paths: ['mac/**', '.github/workflows/mac.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  bauen:
+    runs-on: macos-26
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          sw_vers; ls -d /Applications/Xcode*; xcodebuild -version; which xcodegen; mkdir aus; sw_vers > aus/info.txt
+      - uses: actions/upload-artifact@v4
+        with: { name: probe, path: aus }
