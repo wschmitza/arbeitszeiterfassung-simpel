@@ -6,6 +6,8 @@ Gemerkte Orte (z. B. das Büro) starten die Zeit bei Ankunft und stoppen sie bei
 
 **App:** https://wschmitza.github.io/arbeitszeiterfassung-simpel/
 
+**Mac:** native App mit Widget und Pomodoro-Timer, siehe [mac/README.md](mac/README.md).
+
 ## Bedienung
 
 | Was | Wie |

@@ -14,7 +14,7 @@ struct Bericht {
     var summe: Ms, offen: Ms
     var kontingente: [Kontingent]
     var konto: KontoTeil?
-    var letzterTag: Ms { z.bis - 1 }
+    var letzterTag: Ms { z.bis - 1000 } // nicht 1 ms: DateFormatter rundet auf den nächsten Tag
 }
 
 func zeitraeume(_ jetzt: Ms = jetztMs()) -> [Zeitraum] {

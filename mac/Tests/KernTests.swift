@@ -23,11 +23,17 @@ final class KernTests: XCTestCase {
             let t = k.split(separator: "-").map(String.init)
             Sprache.aktuell = Sprache(rawValue: t[0])!; d.zeitraum = t[1]
             let b = d.bericht(v.jetzt)
-            XCTAssertEqual(b.csv(d), f.csv, k)
+            gleich(b.csv(d), f.csv, k)
             // Nur das Standdatum hängt am heutigen Tag
-            XCTAssertEqual(b.markdown(d).replacingOccurrences(of: datum(jetztMs()), with: "X"), f.md.replacingOccurrences(of: datum(v.jetzt), with: "X").replacingOccurrences(of: datum(jetztMs()), with: "X"), k)
+            gleich(b.markdown(d).replacingOccurrences(of: datum(jetztMs()), with: "X"), f.md.replacingOccurrences(of: datum(v.jetzt), with: "X").replacingOccurrences(of: datum(jetztMs()), with: "X"), k)
             XCTAssertEqual(b.dateiname("csv"), f.name, k)
         }
+    }
+    /// Zeilenweise, damit die Meldung die abweichende Zeile zeigt
+    private func gleich(_ a: String, _ b: String, _ fall: String) {
+        let x = a.components(separatedBy: "\n"), y = b.components(separatedBy: "\n")
+        XCTAssertEqual(x.count, y.count, fall)
+        for (i, j) in zip(x, y) { XCTAssertEqual(i.debugDescription, j.debugDescription, fall) }
     }
     func testJsonHinUndZurueck() throws { XCTAssertEqual(try Daten.lesen(d.json()), d) }
 

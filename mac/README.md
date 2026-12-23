@@ -1,0 +1,48 @@
+# Zeiterfassung für den Mac
+
+Native App (SwiftUI, ab macOS 14) in drei Teilen, im selben Design wie die iPhone-App:
+
+| Teil | Was |
+|---|---|
+| **App** | Ein Fenster in drei Spalten, ausgelegt auf das MacBook Air 13": links Uhr, Projekt und Unterprojekt; Mitte Kontingent und „Heute“; rechts Auswertung (PDF/MD/CSV) und Sollarbeitszeit mit Überstundenkonto. |
+| **Widget** | Uhr, Projekt, Unterprojekt und Pause, direkt auf dem Schreibtisch bedienbar. Größen mittel und groß. |
+| **Pomodoro** | Kleines Zifferblatt in der Menüleiste mit Restzeit; Klick öffnet den Timer. Fokus, kurze und lange Pause, Runden, Überspringen, Ton und Mitteilung, einstellbare Längen. |
+
+## Installieren
+
+1. `Zeiterfassung-Mac.zip` entpacken und **Zeiterfassung** in den Ordner **Programme** ziehen.
+2. App öffnen. macOS meldet beim ersten Mal, dass es den Entwickler nicht prüfen kann (die App ist nicht über ein
+   Apple-Entwicklerkonto signiert). **Fertig** wählen, dann **Systemeinstellungen → Datenschutz & Sicherheit**, dort
+   ganz unten **Dennoch öffnen**.
+3. Widget: Rechtsklick auf den Schreibtisch → **Widgets bearbeiten** → „Zeiterfassung“ auf den Schreibtisch ziehen.
+4. Daten vom iPhone übernehmen: dort **Sicherung speichern** und per AirDrop an den Mac, hier **Sicherung laden**.
+
+## Bedienung
+
+| Was | Wie |
+|---|---|
+| Start/Stopp | Zifferblatt anklicken oder ⌘↩ |
+| Pause | Runder Knopf neben dem Zifferblatt oder ⇧⌘P; in der Pause beendet er den Eintrag |
+| Projekt wählen | Balken anklicken (Liste) oder Pfeil (nächstes) |
+| Neues Projekt / Zeit nachtragen | ⌘N / ⇧⌘N |
+| Sicherung speichern / laden | ⌘S / ⌘O |
+| Fenster schließen | Zeit und Pomodoro laufen weiter; ganz beenden mit ⌘Q |
+
+Für Auswahl, kurze Einträge, Kontingent und Überstunden gelten dieselben Regeln wie auf dem iPhone. Orte gibt es am Mac nicht;
+sie bleiben in den Daten erhalten.
+
+## Daten
+
+`~/Library/Application Support/Zeiterfassung/daten.json`, dasselbe JSON-Format wie die Sicherung der iPhone-App. App und Widget
+ändern die Datei nur unter einer Sperre. Eine unlesbare Datei wird beiseitegelegt, nie überschrieben.
+
+**Noch offen: Abgleich mit dem iPhone.** Vorbereitet sind gleiches Format und gleiche Kennungen; Mac und iPhone haben bis dahin getrennte Daten.
+
+## Entwickeln
+
+- `Kern/` Daten, Abläufe, Auswertung (ohne Oberfläche) · `Design/` Stil und Zifferblatt · `App/` · `Pomodoro/` · `Widget/` · `Tests/`
+- Projektdatei erzeugen: `brew install xcodegen`, dann `cd mac && xcodegen` und `Zeiterfassung.xcodeproj` öffnen.
+- Der Workflow `.github/workflows/mac.yml` baut und prüft jeden Stand auf GitHub; App und Bildschirmfotos liegen am Lauf unter **Artifacts**.
+- `node mac/werkzeuge/sprache.mjs` nach neuen Texten, `TZ=Europe/Berlin node mac/werkzeuge/vergleich.mjs` nach Änderungen an
+  `js/daten.js` oder `js/export.js`: Die Tests vergleichen die Rechnung am Mac mit der des iPhones.
+- Schrift: Geist (SIL Open Font License, `Ressourcen/Schriften/LICENSE-Geist.txt`).

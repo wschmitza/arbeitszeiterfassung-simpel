@@ -20,14 +20,9 @@ const MAC = {
   'Nächste Phase von selbst starten': 'Start next phase automatically', 'Ton am Ende': 'Sound at the end', 'Beim Anmelden starten': 'Launch at login', 'Weniger: {n}': 'Less: {n}', 'Mehr: {n}': 'More: {n}',
   'bis {t}': 'until {t}', 'Fokuszeit geschafft': 'Focus time complete', 'Pause vorbei': 'Break is over', 'Jetzt {m} Min. Pause.': 'Now take a {m} min break.', 'Weiter mit {m} Min. Fokus.': 'Continue with {m} min of focus.',
 }
-const alle = { ...EN, ...MAC }, benutzt = new Set()
+const alle = { ...EN, ...MAC }
 for (const o of ['Kern', 'Design', 'App', 'Pomodoro', 'Widget']) for (const f of readdirSync(new URL(o, wurzel))) if (f.endsWith('.swift')) {
-  // alle Zeichenketten in Zeilen mit T(…) einsammeln – so sind auch Fälle wie T(a ? "…" : "…") dabei
-  for (const zeile of readFileSync(new URL(`${o}/${f}`, wurzel), 'utf8').split('\n')) {
-    for (const m of zeile.matchAll(/"((?:[^"\\]|\\.)*)"/g)) if (m[1] in alle) benutzt.add(m[1])
-    for (const m of zeile.matchAll(/\bT\("((?:[^"\\]|\\.)*)"/g)) if (!(m[1] in alle)) { console.error('Übersetzung fehlt:', m[1]); process.exitCode = 1 }
-  }
+  for (const m of readFileSync(new URL(`${o}/${f}`, wurzel), 'utf8').matchAll(/\bT\("((?:[^"\\]|\\.)*)"/g)) if (!(m[1] in alle)) { console.error('Übersetzung fehlt:', m[1]); process.exitCode = 1 }
 }
-for (const s of ['Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa', 'So']) benutzt.add(s)
-writeFileSync(new URL('Ressourcen/en.json', wurzel), JSON.stringify(Object.fromEntries([...benutzt].sort().map((k) => [k, alle[k]])), null, 1) + '\n')
-console.log(benutzt.size, 'Texte')
+writeFileSync(new URL('Ressourcen/en.json', wurzel), JSON.stringify(alle, null, 1) + '\n')
+console.log(Object.keys(alle).length, 'Texte')

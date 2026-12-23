@@ -10,9 +10,9 @@ concurrency:
   group: mac-${{ github.ref }}
   cancel-in-progress: true
 jobs:
-  bauen:
+  tests:
     runs-on: macos-15
-    timeout-minutes: 40
+    timeout-minutes: 30
     defaults: { run: { working-directory: mac } }
     steps:
       - uses: actions/checkout@v4
@@ -29,8 +29,29 @@ jobs:
         run: |
           set -o pipefail
           xcodebuild test -project Zeiterfassung.xcodeproj -scheme Zeiterfassung -destination 'platform=macOS' -derivedDataPath build 2>&1 | grep -E "error|warning: |failed|passed|Executed|\*\*" 
+      - name: Bilder ins Protokoll
+        if: always()
+        run: |
+          cd "$RUNNER_TEMP/bilder"; for F in *.png; do sips -s format jpeg -s formatOptions 70 "$F" --out "${F%.png}.jpg" >/dev/null; done
+          for F in *.jpg *.pdf; do [ -f "$F" ] && { echo "@@BILD $F"; base64 -b 4000 -i "$F"; echo "@@ENDE"; }; done; rm -f *.jpg
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: widget-bilder, path: "${{ runner.temp }}/bilder" }
+  app:
+    runs-on: macos-15
+    timeout-minutes: 30
+    defaults: { run: { working-directory: mac } }
+    steps:
+      - uses: actions/checkout@v4
+      - name: Vorbereiten
+        run: |
+          sw_vers; xcodebuild -version
+          which xcodegen || brew install --quiet xcodegen
+          node werkzeuge/sprache.mjs && TZ=Europe/Berlin node werkzeuge/vergleich.mjs
+          git diff --exit-code -- Ressourcen/en.json Tests/vergleich.json
+          xcodegen
+          mkdir -p "$RUNNER_TEMP/bilder"
       - name: App bauen
-        if: success() || failure()
         run: |
           set -o pipefail
           xcodebuild build -project Zeiterfassung.xcodeproj -scheme Zeiterfassung -configuration Release -destination 'generic/platform=macOS' -derivedDataPath build ONLY_ACTIVE_ARCH=NO 2>&1 | grep -E "error|\*\*"
@@ -40,7 +61,6 @@ jobs:
           lipo -archs $APP/Contents/MacOS/Zeiterfassung; ls -R $APP/Contents | head -60
           ditto -c -k --keepParent $APP Zeiterfassung-Mac.zip; ditto $APP /Applications/Zeiterfassung.app
       - name: Bildschirmfotos
-        if: success() || failure()
         run: |
           B="$RUNNER_TEMP/bilder"; O="$HOME/Library/Application Support/Zeiterfassung"; mkdir -p "$O"
           node werkzeuge/demo.mjs > "$O/daten.json"; printf de > "$O/sprache"
@@ -55,9 +75,14 @@ jobs:
           done
           pluginkit -m -v -p com.apple.widgetkit-extension | grep zeiterfassung
           ls ~/Library/Logs/DiagnosticReports | grep -i zeit || echo "keine Abstürze"
+      - name: Bilder ins Protokoll
+        if: always()
+        run: |
+          cd "$RUNNER_TEMP/bilder"; for F in *.png; do sips -s format jpeg -s formatOptions 70 "$F" --out "${F%.png}.jpg" >/dev/null; done
+          for F in *.jpg *.pdf; do [ -f "$F" ] && { echo "@@BILD $F"; base64 -b 4000 -i "$F"; echo "@@ENDE"; }; done; rm -f *.jpg
       - uses: actions/upload-artifact@v4
         if: always()
-        with: { name: bilder, path: "${{ runner.temp }}/bilder" }
+        with: { name: app-bilder, path: "${{ runner.temp }}/bilder" }
       - uses: actions/upload-artifact@v4
         if: always()
         with: { name: Zeiterfassung-Mac, path: mac/Zeiterfassung-Mac.zip }
