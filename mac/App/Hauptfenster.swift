@@ -26,8 +26,11 @@ struct Hauptfenster: View {
         .ignoresSafeArea()
         // macOS setzt den Cursor sonst beim Öffnen ins erste Sollfeld
         .onAppear { DispatchQueue.main.async { NSApp.windows.forEach { $0.makeFirstResponder(nil) } } }
-        .onExitCommand { if z.blatt != nil { z.blatt = nil } else { z.bearbeite = .auswahl } }
+        .onExitCommand(perform: schliessen)
+        // onExitCommand greift nur mit Cursor in einem Feld, der unsichtbare Knopf auch ohne
+        .background { if z.blatt != nil || z.bearbeite != .auswahl { Button("", action: schliessen).keyboardShortcut(.cancelAction).opacity(0).accessibilityHidden(true) } }
     }
+    private func schliessen() { if z.blatt != nil { z.blatt = nil } else { z.bearbeite = .auswahl } }
 }
 
 private struct Kopf: View {
@@ -230,15 +233,17 @@ private struct Heute: View {
         .padding(18).frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading).erhaben(rund(30))
     }
     private var kennung: String { if case .eintrag(let id) = z.bearbeite { return id }; return "laufend" }
+    /// Mit geschützten Leerzeichen, damit nur vor dem Punkt umbrochen wird
+    private func pausenText(_ p: Ms) -> String { " " + T(" · Pause {d}", ["d": dauer(p)]).dropFirst().replacingOccurrences(of: " ", with: "\u{A0}") }
     /// Heutige Einträge; offene und gerade bearbeitete früherer Tage bleiben sichtbar
     private var zeilen: [Zeile] {
         let heute = tagSchluessel(z.jetzt), ab = mitternacht(z.jetzt), d = z.d
         var out = d.eintraege.filter { ($0.start >= ab && tagSchluessel($0.start) == heute) || $0.projektId == nil || z.bearbeite == .eintrag($0.id) }.map { e in
-            Zeile(id: e.id, ziel: .eintrag(e.id), start: e.start, ende: e.ende, text: (tagSchluessel(e.start) == heute ? "" : mitMuster(e.start, "EE") + " · ") + d.bezeichnung(e) + (e.pause.map { T(" · Pause {d}", ["d": dauer($0)]) } ?? ""), offen: e.projektId == nil, netto: e.netto)
+            Zeile(id: e.id, ziel: .eintrag(e.id), start: e.start, ende: e.ende, text: (tagSchluessel(e.start) == heute ? "" : mitMuster(e.start, "EE") + " · ") + d.bezeichnung(e) + (e.pause.map { pausenText($0) } ?? ""), offen: e.projektId == nil, netto: e.netto)
         }
         if let l = d.laufend {
             let p = l.pausen(z.jetzt)
-            out.append(Zeile(id: "laufend", ziel: .laufend, start: l.start, ende: nil, text: d.bezeichnung(l) + (p > 0 ? T(" · Pause {d}", ["d": dauer(p)]) : ""), offen: l.projektId == nil, netto: l.netto(z.jetzt)))
+            out.append(Zeile(id: "laufend", ziel: .laufend, start: l.start, ende: nil, text: d.bezeichnung(l) + (p > 0 ? pausenText(p) : ""), offen: l.projektId == nil, netto: l.netto(z.jetzt)))
         }
         return out.sorted { $0.start > $1.start }
     }
@@ -264,8 +269,8 @@ private struct Bearbeiten: View {
                 waehler(T("Projekt"), z.d.projekt(zu.projektId)?.name ?? T("– wählen –"), .projekt, $projektOffen)
                 waehler(T("Unterprojekt"), z.d.unterprojekt(zu.unterprojektId)?.name ?? T("– ohne –"), .unterprojekt, $unterOffen).disabled(zu.projektId == nil)
             }
-            HStack(spacing: 10) {
-                if !lauf { DatumFeld(name: T("Datum"), wert: tagSchluessel(start), bis: jetztMs()) { if let t = $0 { verschieben(auf: t, start, ende) } } }
+            HStack(spacing: 8) {
+                if !lauf { DatumFeld(name: T("Datum"), wert: tagSchluessel(start), bis: jetztMs()) { if let t = $0 { verschieben(auf: t, start, ende) } }.layoutPriority(1) }
                 Feld(name: T("von")) { Eingabe(wert: uhr(start)) { s in uhrzeitLesen(s).map { z.zeiten(start: mitUhrzeit(start, $0.0, $0.1), ende: lauf ? nil : ende); return true } ?? false } }
                 if !lauf {
                     Feld(name: T("bis")) { Eingabe(wert: uhr(ende)) { s in uhrzeitLesen(s).map { z.zeiten(start: start, ende: mitUhrzeit(ende, $0.0, $0.1)); return true } ?? false } }

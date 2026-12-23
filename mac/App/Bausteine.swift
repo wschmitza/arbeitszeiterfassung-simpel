@@ -32,7 +32,7 @@ struct Segmente<W: Hashable>: View {
         LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 6), count: spalten), spacing: 6) {
             ForEach(werte, id: \.0) { w, name in
                 Button { waehle(w) } label: {
-                    Text(name).font(.geist(13, w == auswahl ? .halbfett : .mittel)).foregroundStyle(Color.ink).lineLimit(1).padding(.horizontal, 6)
+                    Text(name).font(.geist(13, w == auswahl ? .halbfett : .mittel)).foregroundStyle(Color.ink).lineLimit(1).minimumScaleFactor(0.8).padding(.horizontal, 4)
                         .frame(maxWidth: .infinity, minHeight: 30)
                         .background { if w == auswahl { Erhaben(form: rund(14), tiefe: 3) } }
                 }.buttonStyle(.tasten).disabled(gesperrt.contains(w)).opacity(gesperrt.contains(w) ? 0.4 : 1)
@@ -74,7 +74,7 @@ struct DatumFeld: View {
     @State private var offen = false
     var body: some View {
         Button { offen = true } label: {
-            Feld(name: name) { Text(wert.map { datum(tagBeginn($0)) } ?? "–").font(.geist(14, .mittel)).monospacedDigit().foregroundStyle(wert == nil ? Color.mut : Color.ink) }
+            Feld(name: name) { Text(wert.map { datum(tagBeginn($0)) } ?? "–").font(.geist(14, .mittel)).monospacedDigit().foregroundStyle(wert == nil ? Color.mut : Color.ink).lineLimit(1).fixedSize() }
         }.buttonStyle(.tasten)
             .popover(isPresented: $offen, arrowEdge: .bottom) {
                 VStack(spacing: 10) {

@@ -14,7 +14,7 @@ struct BlattEbene: View {
                     case .frei: FreiBlatt()
                     }
                 }
-                .padding(24).frame(width: 440).background(rund(32).fill(Color.bg).shadow(color: .black.opacity(0.3), radius: 30, y: 12))
+                .padding(24).frame(width: 470).background(rund(32).fill(Color.bg).shadow(color: .black.opacity(0.3), radius: 30, y: 12))
                 .overlay(alignment: .topTrailing) { if b == .frei { Button { z.blatt = nil } label: { RundSymbol(symbol: "xmark", groesse: 30) }.buttonStyle(.tasten).padding(18).accessibilityLabel(T("Schließen")) } }
                 .transition(.scale(scale: 0.96).combined(with: .opacity))
             }

@@ -86,7 +86,7 @@ struct PomodoroAnsicht: View {
 
     @ViewBuilder private var regler: some View {
         VStack(spacing: 12) {
-            zeile(T("Fokus"), \.fokus, 5...120, 5); zeile(T("Kurze Pause"), \.kurz, 1...30, 1); zeile(T("Lange Pause"), \.lang, 5...60, 5); zeile(T("Runden bis lange Pause"), \.runden, 2...8, 1, minuten: false)
+            zeile(T("Fokus"), \.fokus, 5...120, 5); zeile(T("Kurze Pause"), \.kurz, 1...30, 1); zeile(T("Lange Pause"), \.lang, 5...60, 5); zeile(T("Runden"), \.runden, 2...8, 1, minuten: false)
         }
         VStack(spacing: 14) {
             Toggle(T("Nächste Phase von selbst starten"), isOn: bindung(\.auto))
