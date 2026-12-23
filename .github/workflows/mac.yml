@@ -67,36 +67,23 @@ jobs:
           brew install --quiet displayplacer && displayplacer list | grep -E "Resolution|id:|mode" | head -40
           I=$(displayplacer list | sed -n 's/^Persistent screen id: //p' | head -1)
           for R in 1470x956 1440x900 1680x1050 1600x900 1920x1080; do displayplacer "id:$I res:$R" 2>/dev/null && { echo "Auflösung $R"; break; }; done; sleep 3
-          klick() { osascript - "$1" <<'E' || true
-          on run a
-            tell application "System Events" to tell process "Zeiterfassung"
-              repeat with w in windows
-                repeat with u in (entire contents of w)
-                  try
-                    if role of u is "AXButton" and ((name of u as text) contains item 1 of a or (description of u as text) contains item 1 of a) then
-                      click u
-                      return "geklickt: " & item 1 of a
-                    end if
-                  end try
-                end repeat
-              end repeat
-              return "nicht gefunden: " & item 1 of a
-            end tell
-          end run
-          E
-          }
+          brew install --quiet cliclick
+          klick() { cliclick "c:$1"; sleep 1; } # Koordinaten gelten für 1600x900
+          esc() { cliclick kp:esc; sleep 1; }
           leiste() { osascript -e 'tell application "System Events" to tell process "Zeiterfassung" to click menu bar item 1 of menu bar 2' >/dev/null || true; sleep 2; }
           foto() { sleep 1; screencapture -x "$B/$1.png"; }
           for S in light dark; do
             defaults write io.github.wschmitza.zeiterfassung zeit.theme $S
             open /Applications/Zeiterfassung.app; sleep 8; foto app-$S
             if [ $S = light ]; then
-              klick "nicht zugeordnet"; foto bearbeiten; klick "Fertig"
-              klick "Projekt anlegen oder"; foto projekt; osascript -e 'tell application "System Events" to key code 53'
-              klick "Freie Tage"; foto frei; osascript -e 'tell application "System Events" to key code 53'; sleep 1
+              klick 800,322; foto bearbeiten; esc
+              klick 376,630; foto projekt; esc
+              klick 1143,696; foto frei; esc
+              klick 340,482; foto auswahl; esc
+              klick 340,566; esc
             fi
-            leiste; klick "Start"; foto pomodoro-$S
-            [ $S = light ] && { klick "Einstellungen"; foto pomodoro-einstellungen; }
+            leiste; klick 1234,346; foto pomodoro-$S
+            [ $S = light ] && { klick 1339,65; foto pomodoro-einstellungen; }
             pgrep -x Zeiterfassung || echo "::error::App läuft nicht"
             pkill -x Zeiterfassung; sleep 1
           done

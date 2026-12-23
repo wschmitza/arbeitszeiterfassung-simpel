@@ -217,7 +217,7 @@ private struct Heute: View {
                                 HStack(alignment: .firstTextBaseline, spacing: 12) {
                                     Text("\(uhr(e.start))–\(e.ende.map(uhr) ?? T("jetzt"))").foregroundStyle(Color.mut).frame(width: 92, alignment: .leading)
                                     Text(e.text).foregroundStyle(e.offen ? Color.acc : Color.ink).fontWeight(e.offen ? .semibold : .regular).lineLimit(2).multilineTextAlignment(.leading)
-                                    Spacer(minLength: 8)
+                                        .frame(maxWidth: .infinity, alignment: .leading)
                                     Text(dauer(e.netto)).font(.geist(14, .halbfett)).foregroundStyle(Color.ink)
                                 }.font(.geist(14)).monospacedDigit().padding(.horizontal, 12).frame(minHeight: 34)
                                     .background { if z.bearbeite == e.ziel { rund(12).fill(Color.well) } }
