@@ -124,7 +124,7 @@ struct NotizFeld: NSViewRepresentable {
         nonisolated func textStorage(_ s: NSTextStorage, didProcessEditing art: NSTextStorageEditActions, range: NSRange, changeInLength _: Int) {
             if art.contains(.editedCharacters) { Notizstil.anwenden(s, (s.string as NSString).paragraphRange(for: range)) }
         }
-        func textDidChange(_: Notification) { guard let t = feld else { return }; t.needsDisplay = true; geaendert(t.string); vorschlagen() }
+        func textDidChange(_: Notification) { guard let t = feld else { return }; t.neuSetzen(t.selectedRange()); geaendert(t.string); vorschlagen() }
         func textViewDidChangeSelection(_: Notification) {
             guard let t = feld else { return }
             t.typingAttributes = Notizstil.beimTippen(t.string, t.selectedRange().location)
@@ -176,9 +176,16 @@ final class NotizText: NSTextView {
     @discardableResult func anwenden(_ a: NotizAenderung?) -> Bool {
         guard let a, shouldChangeText(in: a.bereich, replacementString: a.text) else { return false }
         breakUndoCoalescing()
-        textStorage?.replaceCharacters(in: a.bereich, with: a.text); didChangeText()
+        textStorage?.replaceCharacters(in: a.bereich, with: a.text); neuSetzen(NSRange(location: a.bereich.location, length: a.text.utf16.count)); didChangeText()
         setSelectedRange(NSRange(location: min(a.cursor, string.utf16.count), length: 0)); scrollRangeToVisible(selectedRange())
         return true
+    }
+
+    /// Die Gestaltung kommt erst nach der Änderung; der übrige Absatz (z. B. der Strich im umbrochenen Punkt) muss deshalb neu gesetzt werden
+    func neuSetzen(_ bereich: NSRange) {
+        let t = string as NSString, ort = min(bereich.location, t.length)
+        layoutManager?.invalidateLayout(forCharacterRange: t.paragraphRange(for: NSRange(location: ort, length: min(bereich.length, t.length - ort))), actualCharacterRange: nil)
+        needsDisplay = true
     }
 
     /// Marken im sichtbaren Bereich: Position der Zeile, Marke, Rechteck der ersten Textzeile
