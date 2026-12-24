@@ -1,0 +1,172 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Zeitgeld: Zeiterfassung für iPhone, Mac, Android und Windows</title>
+<meta name="description" content="Zeitgeld erfasst deine Arbeitszeit mit einem Tippen, ordnet sie Projekten zu und schreibt den Bericht. Einmal kaufen, ohne Abo und ohne Konto.">
+<meta name="claude:search" content="Produktseite für die Zeiterfassungs-App Zeitgeld mit drückbarem 3D-Zifferblatt, das sich beim Scrollen in Schichten zerlegt. Dazu Rechner für vergessene Minuten, Aufnahmen der App, Berichtsmuster, Geräteauswahl mit Beispielpreisen und häufige Fragen. Heller und dunkler Neumorphismus mit orangefarbenem Bogen.">
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#DFE5E0" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#22252D" media="(prefers-color-scheme: dark)">
+<link rel="icon" href="bilder/icon.svg" type="image/svg+xml">
+<link rel="preload" href="schriften/Geist-SemiBold.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="stil.css">
+<link rel="modulepreload" href="js/szene.js"><link rel="modulepreload" href="vendor/three.js">
+<script type="module" src="js/seite.js"></script>
+</head>
+<body>
+<a class="sprung" href="#inhalt">Zum Inhalt</a>
+<header class="leiste">
+  <a class="marke" href="#oben" aria-label="Zeitgeld, zum Seitenanfang"><img src="bilder/icon.svg" width="32" height="32" alt="">Zeitgeld</a>
+  <nav aria-label="Hauptnavigation"><a href="#mac">Mac</a><a href="#iphone">iPhone</a><a href="#bericht">Bericht</a><a href="#fragen">Fragen</a></nav>
+  <a class="knopf klein" href="#kaufen">Kaufen</a>
+</header>
+
+<main id="inhalt">
+<section class="buehne" id="oben">
+  <div class="pin">
+    <canvas id="uhr3d" aria-hidden="true"></canvas>
+    <div class="ziel" aria-hidden="true"></div>
+    <ol class="schritte">
+      <li><h2>Antippen startet, antippen stoppt.</h2><p>Die ganze Scheibe ist der Knopf. Das Projekt wählst du davor, danach oder erst am Abend.</p></li>
+      <li><h2>Eine Runde ist eine Stunde.</h2><p>Der Bogen wächst mit jeder Minute. Ein Blick genügt, auch vom anderen Ende des Schreibtischs.</p></li>
+      <li><h2>In der Pause zählt nichts.</h2><p>Bogen und Punkt werden grau. Die Pause wird abgezogen und steht später im Bericht.</p></li>
+    </ol>
+  </div>
+  <div class="aufmacher">
+    <div class="worte">
+      <h1>Zeit ist Geld.<br>Zeitgeld zählt mit.</h1>
+      <p>Zeiterfassung für iPhone, Mac, Android und Windows. Einmal kaufen, kein Abo.</p>
+      <div class="taten"><a class="knopf" href="#kaufen">Zeitgeld kaufen</a></div>
+    </div>
+    <div class="uhr">
+      <div class="zifferplatz">
+        <div class="flach" aria-hidden="true">
+          <svg viewBox="0 0 200 200">
+            <circle cx="100" cy="100" r="76" fill="none" class="rille"/>
+            <g class="strich"><path d="M100 16v11M184 100h-11M100 184v-11M16 100h11"/></g>
+            <circle id="flachbogen" class="bogen" cx="100" cy="100" r="76" fill="none" pathLength="1" stroke-dasharray=".627 2" transform="rotate(-90 100 100)"/>
+            <g id="flachzeiger" transform="rotate(225.6 100 100)"><path class="strich zeiger" d="M100 92V39"/><circle class="punkt" cx="100" cy="24" r="4.4"/></g>
+            <circle class="nabe" cx="100" cy="100" r="7.5"/>
+          </svg>
+          <span id="flachzahl">0:37:36</span><span id="flachunter">seit 14:00</span><span id="flachtaste">Stopp</span>
+        </div>
+        <button type="button" id="uhrknopf" aria-label="Zeit stoppen" aria-describedby="hinweis"></button>
+      </div>
+      <p id="hinweis" role="status">Die Uhr läuft wirklich. Drück drauf.</p>
+    </div>
+  </div>
+</section>
+
+<section class="rechner rahmen" aria-labelledby="h-rechner">
+  <h2 id="h-rechner">Vergessene Minuten kosten Geld.</h2>
+  <div class="rechnung">
+    <p class="verlust"><output id="verlust" for="satz minuten">600&nbsp;€</output><span>gehen im Monat verloren, bei 20 Arbeitstagen.</span></p>
+    <div class="regler">
+      <label for="satz">Dein Stundensatz <b id="satzwert">120&nbsp;€</b></label>
+      <input type="range" id="satz" min="30" max="300" step="5" value="120">
+      <label for="minuten">Vergessen je Tag <b id="minutenwert">15&nbsp;Minuten</b></label>
+      <input type="range" id="minuten" min="5" max="60" step="5" value="15" style="--p:.18">
+    </div>
+  </div>
+</section>
+
+<section class="mac rahmen" id="mac" aria-labelledby="h-mac">
+  <div class="kopf">
+    <h2 id="h-mac">Am Mac liegt der ganze Tag offen.</h2>
+    <div class="reiter" role="tablist" aria-label="Ansichten der Mac-App">
+      <button type="button" role="tab" id="t1" aria-controls="p1" aria-selected="true" data-ansicht="fenster">Fenster</button>
+      <button type="button" role="tab" id="t2" aria-controls="p2" aria-selected="false" tabindex="-1" data-ansicht="widget">Widget</button>
+      <button type="button" role="tab" id="t3" aria-controls="p3" aria-selected="false" tabindex="-1" data-ansicht="pomodoro">Pomodoro</button>
+      <button type="button" role="tab" id="t4" aria-controls="p4" aria-selected="false" tabindex="-1" data-ansicht="notizen">Notizen</button>
+    </div>
+  </div>
+  <div class="fenster" data-ansicht="fenster">
+    <picture class="ebene haupt"><source srcset="bilder/mac-dunkel.webp" media="(prefers-color-scheme: dark)"><img src="bilder/mac-hell.webp" width="1240" height="780" loading="lazy" alt="Zeitgeld am Mac: links Uhr und Projektwahl, in der Mitte Kontingent, Tagesliste und Notizen, rechts Auswertung und Sollarbeitszeit"></picture>
+    <picture class="ebene vorn widget"><source srcset="bilder/widget-dunkel.webp" media="(prefers-color-scheme: dark)"><img src="bilder/widget-hell.webp" width="688" height="328" loading="lazy" alt="Widget mit laufender Uhr, Projekt und Unterprojekt"></picture>
+    <picture class="ebene vorn pomodoro"><source srcset="bilder/pomodoro-dunkel.webp" media="(prefers-color-scheme: dark)"><img src="bilder/pomodoro-hell.webp" width="404" height="598" loading="lazy" alt="Pomodoro-Timer mit 25 Minuten Fokus, Runde 1 von 4"></picture>
+    <picture class="ebene vorn notizen"><source srcset="bilder/notizen-dunkel.webp" media="(prefers-color-scheme: dark)"><img src="bilder/notizen-hell.webp" width="626" height="350" loading="lazy" alt="Notizfeld eines Projekts mit Befehlen"></picture>
+  </div>
+  <div class="tafeln">
+    <p role="tabpanel" id="p1" aria-labelledby="t1">Uhr, Kontingente, Tagesliste, Notizen und Auswertung stehen in einem Fenster nebeneinander.</p>
+    <p role="tabpanel" id="p2" aria-labelledby="t2" hidden>Starten, pausieren und das Projekt wechseln, direkt auf dem Schreibtisch.</p>
+    <p role="tabpanel" id="p3" aria-labelledby="t3" hidden>Fokus und Pausen sitzen in der Menüleiste. Das Fenster bleibt oben, bis du es schließt.</p>
+    <p role="tabpanel" id="p4" aria-labelledby="t4" hidden>Jedes Projekt hat sein Notizfeld. Mit „/“ kommen Aufgaben und Listen, die Systemsuche findet alles wieder.</p>
+  </div>
+</section>
+
+<section class="iphone rahmen" id="iphone">
+  <div class="budget">
+    <h2>Das Budget läuft sichtbar voll.</h2>
+    <p>Gib einem Projekt Stunden, insgesamt oder je Tag, Woche und Monat. Der Balken zeigt, was davon übrig ist.</p>
+  </div>
+  <picture class="telefon"><source srcset="bilder/iphone-dunkel.webp" media="(prefers-color-scheme: dark)"><img src="bilder/iphone-hell.webp" width="780" height="1688" loading="lazy" alt="Zeitgeld am iPhone: Uhr bei 37 Minuten, darunter Projekt Website-Relaunch mit 41:13 von 60:00 Stunden"></picture>
+  <div class="ort">
+    <picture><source srcset="bilder/orte-dunkel.webp" media="(prefers-color-scheme: dark)"><img src="bilder/orte-hell.webp" width="1062" height="1012" loading="lazy" alt="Gemerkte Orte Büro und Muster GmbH, automatischer Start ist eingeschaltet"></picture>
+    <h2>Ankommen startet die Uhr.</h2>
+    <p>Merk dir Büro oder Kunde als Ort. Beim Verlassen stoppt die Zeit wieder.</p>
+  </div>
+</section>
+
+<section class="bericht rahmen" id="bericht" aria-labelledby="h-bericht">
+  <div class="blaetter">
+    <img class="blatt zwei" src="bilder/bericht-2.webp" width="1000" height="1414" loading="lazy" alt="">
+    <img class="blatt" src="bilder/bericht.webp" width="1000" height="1414" loading="lazy" alt="Bericht „Arbeitszeiten Januar 2027“ mit Übersicht je Projekt, Kontingenten, Überstunden und einzelnen Einträgen">
+  </div>
+  <div>
+    <h2 id="h-bericht">Am Monatsende ist der Bericht schon fertig.</h2>
+    <dl>
+      <div><dt>Zeitraum</dt><dd>Woche, Monat oder der Leistungszeitraum eines Projekts.</dd></div>
+      <div><dt>Überstunden</dt><dd>Soll je Wochentag, Urlaub und Feiertage eingerechnet.</dd></div>
+      <div><dt>Format</dt><dd>PDF für den Kunden, CSV für die Tabelle, Markdown für die Ablage.</dd></div>
+    </dl>
+  </div>
+</section>
+
+<section class="daten" aria-labelledby="h-daten">
+  <div class="rahmen">
+    <div>
+      <h2 id="h-daten">Deine Zeiten bleiben auf deinem Gerät.</h2>
+      <p>Kein Konto, keine Cloud, keine Auswertung durch uns. Die Sicherung ist eine Datei, und sie gehört dir.</p>
+    </div>
+    <img src="bilder/iphone-dunkel.webp" width="780" height="1688" loading="lazy" alt="Zeitgeld am iPhone im dunklen Erscheinungsbild">
+  </div>
+</section>
+
+<section class="kaufen rahmen" id="kaufen" aria-labelledby="h-kaufen">
+  <h2 id="h-kaufen">Einmal zahlen, für jedes deiner Geräte.</h2>
+  <form id="kauf">
+    <fieldset>
+      <legend>Wo möchtest du Zeitgeld nutzen?</legend>
+      <label><input type="checkbox" name="iphone" value="19.9" checked><span><b>iPhone</b>im App Store</span><i>19,90&nbsp;€</i></label>
+      <label><input type="checkbox" name="mac" value="9.9" checked><span><b>Mac</b>im Mac App Store, ab macOS 14</span><i>9,90&nbsp;€</i></label>
+      <label><input type="checkbox" name="android" value="19.9"><span><b>Android</b>bei Google Play</span><i>19,90&nbsp;€</i></label>
+      <label><input type="checkbox" name="windows" value="9.9"><span><b>Windows</b>im Microsoft Store</span><i>9,90&nbsp;€</i></label>
+    </fieldset>
+    <div class="kasse">
+      <p><output id="summe">29,80&nbsp;€</output><span>einmalig, inklusive Mehrwertsteuer</span></p>
+      <button class="knopf" id="kaufen-knopf" type="submit">Für 29,80&nbsp;€ kaufen</button>
+      <p id="kaufmeldung" role="status"></p>
+    </div>
+  </form>
+</section>
+
+<section class="fragen rahmen" id="fragen" aria-labelledby="h-fragen">
+  <h2 id="h-fragen">Vor dem Kauf gefragt</h2>
+  <div>
+    <details open><summary>Gleichen sich iPhone und Mac ab?</summary><p>Noch nicht von selbst. Du speicherst auf einem Gerät eine Sicherung und lädst sie auf dem anderen; das Format ist dasselbe.</p></details>
+    <details><summary>Schreibt Zeitgeld auch Rechnungen?</summary><p>Nein. Zeitgeld erfasst Stunden und liefert den Bericht dazu. Die Rechnung schreibst du dort, wo du sie heute schreibst.</p></details>
+    <details><summary>Und wenn ich vergesse zu starten?</summary><p>Dann trägst du die Zeit nach. Überschneidet sie sich mit einem anderen Eintrag, siehst du das sofort.</p></details>
+    <details><summary>Startet die Uhr auch bei geschlossener App?</summary><p>Am iPhone ja, über eine Automation in Apples App Kurzbefehle. Zeitgeld zeigt dir die Schritte und liefert die Links.</p></details>
+  </div>
+</section>
+</main>
+
+<footer class="rahmen">
+  <p class="gross" aria-hidden="true">Zeitgeld</p>
+  <p>Vorführseite: Preise, Store-Einträge sowie die Fassungen für Android und Windows sind Beispiele. Alle Aufnahmen stammen aus der laufenden App und zeigen Musterdaten.</p>
+  <p>Apple, iPhone, Mac und App Store sind Marken der Apple Inc., Android und Google Play Marken der Google LLC, Windows eine Marke der Microsoft-Unternehmensgruppe.</p>
+</footer>
+</body>
+</html>
