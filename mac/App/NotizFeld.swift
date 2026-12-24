@@ -72,7 +72,9 @@ struct Notizen: View {
 
 /// Vorschläge beim Tippen von „/“
 @MainActor @Observable final class NotizMenue {
-    var treffer: [NotizBefehl] = [], index = 0, stelle = CGRect.zero
+    var treffer: [NotizBefehl] = []
+    var index = 0
+    var stelle = CGRect.zero
     @ObservationIgnored var waehle: ((NotizBefehl) -> Void)?
     func zu() { if !treffer.isEmpty { treffer = [] }; index = 0 }
 }
