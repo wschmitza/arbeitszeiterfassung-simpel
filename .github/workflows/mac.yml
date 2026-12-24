@@ -97,11 +97,6 @@ jobs:
           log show --last 10m --info --predicate 'subsystem == "io.github.wschmitza.zeiterfassung"' | tail -20
           pluginkit -m -v -p com.apple.widgetkit-extension | grep zeiterfassung
           ls ~/Library/Logs/DiagnosticReports | grep -i zeit || echo "keine Abstürze"
-      - name: Bilder ins Protokoll
-        if: always()
-        run: |
-          cd "$RUNNER_TEMP/bilder"
-          for f in *.png; do sips -s format jpeg -s formatOptions 60 "$f" --out "/tmp/$f.jpg" >/dev/null; echo "BILD $f"; base64 -b 160 -i "/tmp/$f.jpg"; echo "ENDE $f"; done
       - uses: actions/upload-artifact@v4
         if: always()
         with: { name: app-bilder, path: "${{ runner.temp }}/bilder" }

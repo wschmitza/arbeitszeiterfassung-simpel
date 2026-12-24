@@ -25,7 +25,7 @@ Native App (SwiftUI, ab macOS 14) in drei Teilen, im selben Design wie die iPhon
 | Pause | Runder Knopf neben dem Zifferblatt oder ⇧⌘P; in der Pause beendet er den Eintrag |
 | Projekt wählen | Balken anklicken (Liste) oder Pfeil (nächstes) |
 | Notizen | Untere Hälfte der Mitte, getrennt je Projekt und Unterprojekt (Reiter). `/` zeigt die Befehle: `/to-do`, `/liste`, `/nummern`, `/überschrift`, `/text`, `/datum`. Enter setzt eine Liste fort, Enter in einem leeren Punkt beendet sie. Kästchen anklicken hakt ab. Gespeichert wird von selbst. |
-| Notizen suchen | Systemsuche (⌘Leertaste); ein Klick auf den Treffer zeigt die Notiz, ohne die laufende Zeit umzustellen. Der Index bleibt auf dem Mac. |
+| Notizen suchen | Systemsuche (⌘Leertaste); Treffer unter „Dokumente“; Doppelklick zeigt die Notiz, ohne die laufende Zeit umzustellen. Der Index bleibt auf dem Mac. |
 | Kontingent pro Tag, Woche, Monat | Im Projekt unter „Bearbeiten“, je Unterprojekt über das Uhr-Symbol unter „Unterprojekte“ |
 | Neues Projekt / Zeit nachtragen | ⌘N / ⇧⌘N |
 | Sicherung speichern / laden | ⌘S / ⌘O |
