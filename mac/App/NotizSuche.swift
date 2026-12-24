@@ -20,7 +20,7 @@ import UniformTypeIdentifiers
             let a = CSSearchableItemAttributeSet(contentType: .text)
             a.title = p.titel; a.displayName = p.titel
             a.contentDescription = String(p.text.prefix(300)); a.textContent = p.text
-            a.keywords = [T("Notizen"), T("Zeiterfassung")]
+            a.keywords = [T("Notizen"), T("Zeiterfassung"), T("Zeitgeld")]
             let x = CSSearchableItem(uniqueIdentifier: id, domainIdentifier: BEREICH, attributeSet: a)
             x.expirationDate = .distantFuture // sonst nach einem Monat gelöscht
             return x

@@ -1,4 +1,4 @@
-# Arbeitszeiterfassung – simpel
+# Zeitgeld – simple Arbeitszeiterfassung
 
 Schlichte private Zeiterfassung fürs iPhone: ein großer Start/Stopp-Knopf, darunter Projekt → Unterprojekt.
 Je Projekt optional Kunde, Leistungszeitraum und Stundenkontingent mit Restanzeige.

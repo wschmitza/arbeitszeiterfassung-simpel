@@ -1,5 +1,6 @@
 # Projektkontext für Claude
 
+- Die App heißt „Zeitgeld“ (früher „Zeiterfassung“). Repo, Bundle-IDs, Xcode-Projekt, Mac-Datenordner und localStorage-Schlüssel behalten den alten Namen, sonst gingen Daten verloren.
 - Zweck: ganz einfache private Arbeitszeiterfassung (Start/Stopp, Projekt → Unterprojekt, Kunde/Leistungszeitraum/Kontingent am Projekt, Auto-Start/-Stopp an Orten,
   Export PDF/MD/CSV). Ausdrücklich **ohne** Abrechnung und ohne Zusatzfunktionen – ein früherer Versuch
   (`wschmitza/arbeitszeiterfassung`) war genau daran zu umfangreich.

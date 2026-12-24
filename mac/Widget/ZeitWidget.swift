@@ -7,7 +7,7 @@ struct ZeitWidget: Widget {
         StaticConfiguration(kind: "zeit", provider: Quelle()) { stand in
             Rahmen(stand: stand).containerBackground(for: .widget) { Grund(schema: stand.schema) }
         }
-        .configurationDisplayName(T("Zeiterfassung"))
+        .configurationDisplayName(T("Zeitgeld"))
         .description(T("Zeit starten, pausieren und einem Projekt zuordnen."))
         .supportedFamilies([.systemMedium, .systemLarge])
         .contentMarginsDisabled()

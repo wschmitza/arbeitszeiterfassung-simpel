@@ -1,4 +1,4 @@
-// Zeiterfassung – Oberfläche und Abläufe.
+// Zeitgeld – Oberfläche und Abläufe.
 import * as daten from './daten.js'
 import { bezeichnung, kunde, projekt, unterprojekt, unterprojekteVon, neueId, kontingentStand, kontingente, engstes, tagBeginn, netto, pausenMs, kontostand, ueberstunden, sollAm, FREI } from './daten.js'
 import { zwei, uhr, dauer, datum, kw, tagSchluessel, mitternacht, vorzeichen, stundenLesen } from './format.js'
@@ -769,7 +769,7 @@ $('xcsv').onclick = () => exportieren('csv')
 /* ---------- Sicherung ---------- */
 $('sichern').onclick = async () => {
   D.gesichert = Date.now(); sichern()
-  await ausgabe.weitergeben({ name: `${T('Zeiterfassung-Sicherung')}_${tagSchluessel(Date.now())}.json`, typ: 'application/json', inhalt: JSON.stringify(D, null, 1) })
+  await ausgabe.weitergeben({ name: `${T('Zeitgeld-Sicherung')}_${tagSchluessel(Date.now())}.json`, typ: 'application/json', inhalt: JSON.stringify(D, null, 1) })
   zeigeFuss()
 }
 $('laden').onclick = () => $('ladeDatei').click()

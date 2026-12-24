@@ -3,7 +3,7 @@
 
 const EN = {
   // Kopf, Zifferblatt, Pause
-  'Zeiterfassung': 'Time Tracker', 'Heute erfasst': 'Tracked today', 'Heute': 'Today', 'KW {n}': 'Week {n}',
+  'Zeitgeld': 'Zeitgeld', 'Zeiterfassung': 'Time tracking', 'Heute erfasst': 'Tracked today', 'Heute': 'Today', 'KW {n}': 'Week {n}',
   'Heute {ist} h': 'Today {ist} h', 'Heute {ist} h · +{plus}': 'Today {ist} h · +{plus}', 'Heute {ist} / {soll} h': 'Today {ist} / {soll} h',
   'Zeiterfassung starten': 'Start tracking', 'Zeiterfassung stoppen, läuft seit {t}': 'Stop tracking, running since {t}',
   'Nach der Pause weiterarbeiten': 'Resume work after the break', 'Pause beenden, nicht weiterarbeiten': 'End the break without resuming',
@@ -93,7 +93,7 @@ const EN = {
   'Daten bleiben nur auf diesem Gerät.': 'Your data stays on this device only.', 'Sicherung speichern': 'Save backup', 'Sicherung laden': 'Load backup',
   'Sicherung speichern (zuletzt heute)': 'Save backup (last: today)', 'Sicherung speichern (zuletzt gestern)': 'Save backup (last: yesterday)', 'Sicherung speichern (zuletzt vor {n} Tagen)': 'Save backup (last: {n} days ago)',
   'keine Sicherung dieser App': 'not a backup of this app', 'Sicherung mit {n} Einträgen laden? Die jetzigen Daten auf diesem Gerät werden ersetzt.': 'Load a backup with {n} entries? The current data on this device will be replaced.',
-  'Sicherung geladen': 'Backup loaded', 'Laden fehlgeschlagen: {f}': 'Loading failed: {f}', 'Zeiterfassung-Sicherung': 'TimeTracker-Backup',
+  'Sicherung geladen': 'Backup loaded', 'Laden fehlgeschlagen: {f}': 'Loading failed: {f}', 'Zeitgeld-Sicherung': 'Zeitgeld-Backup',
   'Hell- oder Dunkelmodus umschalten': 'Switch between light and dark mode', 'Zu hell wechseln': 'Switch to light', 'Zu dunkel wechseln': 'Switch to dark',
 
   // Export
@@ -128,9 +128,8 @@ const fest = []
 }
 export function festeTexte() {
   for (const f of fest) f()
-  document.title = T('Zeiterfassung')
+  document.title = 'Zeitgeld'
   document.querySelector('link[rel=manifest]').href = sprache() === 'en' ? 'manifest.en.webmanifest' : 'manifest.webmanifest'
-  document.querySelector('meta[name=apple-mobile-web-app-title]').content = sprache() === 'en' ? 'Time' : 'Zeit'
   document.documentElement.classList.add('uebersetzt') // bis dahin blendet app.css die englische Seite aus
 }
 export function spracheSetzen(s) {

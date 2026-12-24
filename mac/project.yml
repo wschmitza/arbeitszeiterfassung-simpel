@@ -1,4 +1,5 @@
 # Projektbeschreibung für XcodeGen: `cd mac && xcodegen` erzeugt Zeiterfassung.xcodeproj
+# Der Projektname, die Bundle-IDs und der Datenordner heißen weiter „Zeiterfassung“, damit vorhandene Daten erhalten bleiben.
 name: Zeiterfassung
 options:
   bundleIdPrefix: io.github.wschmitza
@@ -34,10 +35,10 @@ targets:
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: io.github.wschmitza.zeiterfassung
-        PRODUCT_NAME: Zeiterfassung
+        PRODUCT_NAME: Zeitgeld
         ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
         INFOPLIST_KEY_LSApplicationCategoryType: public.app-category.productivity
-        INFOPLIST_KEY_CFBundleDisplayName: Zeiterfassung
+        INFOPLIST_KEY_CFBundleDisplayName: Zeitgeld
     scheme:
       testTargets: [ZeitTests]
   ZeitWidget:
@@ -53,7 +54,7 @@ targets:
     info:
       path: Widget/Info.plist
       properties:
-        CFBundleDisplayName: Zeiterfassung
+        CFBundleDisplayName: Zeitgeld
         CFBundleShortVersionString: $(MARKETING_VERSION)
         CFBundleVersion: $(CURRENT_PROJECT_VERSION)
         ATSApplicationFontsPath: Schriften

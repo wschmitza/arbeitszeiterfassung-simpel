@@ -20,7 +20,7 @@ const MAC = {
   'Zeit starten, pausieren und einem Projekt zuordnen.': 'Start and pause time and assign it to a project.',
   'Fokus': 'Focus', 'Lange P.': 'Long', 'Kurze Pause': 'Short break', 'Lange Pause': 'Long break', 'Anhalten': 'Pause', 'angehalten': 'paused', 'Von vorn': 'Restart', 'Überspringen': 'Skip',
   'Runde {i} von {n}': 'Round {i} of {n}', 'Runden bis zur langen Pause': 'Rounds until the long break', 'Runden': 'Rounds', 'Durchgang neu beginnen': 'Start over',
-  'heute {n} × Fokus': '{n} × focus today', 'Einstellungen': 'Settings', 'Zeiterfassung öffnen': 'Open Time Tracker', 'App beenden': 'Quit app',
+  'heute {n} × Fokus': '{n} × focus today', 'Einstellungen': 'Settings', 'Zeitgeld öffnen': 'Open Zeitgeld', 'App beenden': 'Quit app',
   'Nächste Phase von selbst starten': 'Start next phase automatically', 'Ton am Ende': 'Sound at the end', 'Beim Anmelden starten': 'Launch at login', 'Weniger: {n}': 'Less: {n}', 'Mehr: {n}': 'More: {n}',
   'bis {t}': 'until {t}', 'Fokuszeit geschafft': 'Focus time complete', 'Pause vorbei': 'Break is over', 'Jetzt {m} Min. Pause.': 'Now take a {m} min break.', 'Weiter mit {m} Min. Fokus.': 'Continue with {m} min of focus.',
 }

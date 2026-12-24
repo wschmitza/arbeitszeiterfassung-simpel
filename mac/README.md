@@ -1,4 +1,4 @@
-# Zeiterfassung für den Mac
+# Zeitgeld für den Mac
 
 Native App (SwiftUI, ab macOS 14) in drei Teilen, im selben Design wie die iPhone-App:
 
@@ -10,11 +10,12 @@ Native App (SwiftUI, ab macOS 14) in drei Teilen, im selben Design wie die iPhon
 
 ## Installieren
 
-1. `Zeiterfassung-Mac.zip` entpacken und **Zeiterfassung** in den Ordner **Programme** ziehen.
+1. `Zeitgeld-Mac.zip` entpacken und **Zeitgeld** in den Ordner **Programme** ziehen.
+   Wer noch die frühere **Zeiterfassung** im Ordner hat: vorher beenden und löschen. Die Daten bleiben erhalten, der Datenordner ist derselbe.
 2. App öffnen. macOS meldet beim ersten Mal, dass es den Entwickler nicht prüfen kann (die App ist nicht über ein
    Apple-Entwicklerkonto signiert). **Fertig** wählen, dann **Systemeinstellungen → Datenschutz & Sicherheit**, dort
    ganz unten **Dennoch öffnen**.
-3. Widget: Rechtsklick auf den Schreibtisch → **Widgets bearbeiten** → „Zeiterfassung“ auf den Schreibtisch ziehen.
+3. Widget: Rechtsklick auf den Schreibtisch → **Widgets bearbeiten** → „Zeitgeld“ auf den Schreibtisch ziehen.
 4. Daten vom iPhone übernehmen: dort **Sicherung speichern** und per AirDrop an den Mac, hier **Sicherung laden**.
 
 ## Bedienung

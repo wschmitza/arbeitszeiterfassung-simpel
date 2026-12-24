@@ -80,7 +80,7 @@ final class Zustand {
     }
     private func hinweis(_ text: String) {
         zeige(text, 8)
-        if !NSApp.isActive { Mitteilung.senden(T("Zeiterfassung"), text) }
+        if !NSApp.isActive { Mitteilung.senden(T("Zeitgeld"), text) }
     }
 
     func zeige(_ text: String, _ sekunden: Double = 3) {
@@ -176,7 +176,7 @@ final class Zustand {
         notizSichern()
         var kopie = d; kopie.gesichert = jetztMs()
         guard let j = try? kopie.json(lesbar: true) else { return }
-        if speichern("\(T("Zeiterfassung-Sicherung"))_\(tagSchluessel(jetztMs())).json", .json, j) { tu { $0.gesichert = kopie.gesichert; return nil } }
+        if speichern("\(T("Zeitgeld-Sicherung"))_\(tagSchluessel(jetztMs())).json", .json, j) { tu { $0.gesichert = kopie.gesichert; return nil } }
     }
     func sicherungLaden() {
         let p = NSOpenPanel(); p.allowedContentTypes = [.json]

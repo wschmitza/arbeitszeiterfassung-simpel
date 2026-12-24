@@ -9,7 +9,7 @@ struct ZeitApp: App {
     @State private var z = Zustand.einer
 
     var body: some Scene {
-        Window(T("Zeiterfassung"), id: "haupt") {
+        Window(T("Zeitgeld"), id: "haupt") {
             Hauptfenster().environment(z).id(z.sprache) // bei Sprachwechsel neu aufbauen
                 .onContinueUserActivity(CSSearchableItemActionType) { NotizSuche.geoeffnet($0) }
                 .frame(minWidth: 1040, idealWidth: 1240, minHeight: 690, idealHeight: 780)

@@ -37,7 +37,7 @@ struct PomodoroAnsicht: View {
             }
             if einstellungen { regler } else { timer }
             HStack {
-                Verweis(T("Zeiterfassung öffnen")) { Fenster.oeffnen() }
+                Verweis(T("Zeitgeld öffnen")) { Fenster.oeffnen() }
                 Spacer()
                 Verweis(T("App beenden")) { NSApp.terminate(nil) }
             }

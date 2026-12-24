@@ -50,11 +50,11 @@ jobs:
         run: |
           set -o pipefail
           xcodebuild build -project Zeiterfassung.xcodeproj -scheme Zeiterfassung -configuration Release -destination 'generic/platform=macOS' -derivedDataPath build ONLY_ACTIVE_ARCH=NO 2>&1 | grep -E "error|\*\*"
-          APP=build/Build/Products/Release/Zeiterfassung.app
+          APP=build/Build/Products/Release/Zeitgeld.app
           codesign --verify --deep --strict --verbose=2 $APP
           codesign -d --entitlements - $APP/Contents/PlugIns/ZeitWidget.appex
-          lipo -archs $APP/Contents/MacOS/Zeiterfassung; ls -R $APP/Contents | head -60
-          ditto -c -k --keepParent $APP Zeiterfassung-Mac.zip; ditto $APP /Applications/Zeiterfassung.app
+          lipo -archs $APP/Contents/MacOS/Zeitgeld; ls -R $APP/Contents | head -60
+          ditto -c -k --keepParent $APP Zeitgeld-Mac.zip; ditto $APP /Applications/Zeitgeld.app
       - name: Bildschirmfotos
         run: |
           B="$RUNNER_TEMP/bilder"; O="$HOME/Library/Application Support/Zeiterfassung"; mkdir -p "$O"
@@ -66,11 +66,11 @@ jobs:
           klick() { cliclick "c:$1"; sleep 1; } # Koordinaten gelten für 1600x900
           taste() { osascript -e "tell application \"System Events\" to $1" >/dev/null; sleep 0.5; }
           esc() { taste 'key code 53'; sleep 1; }
-          leiste() { osascript -e 'tell application "System Events" to tell process "Zeiterfassung" to click menu bar item 1 of menu bar 2' >/dev/null || true; sleep 2; }
+          leiste() { osascript -e 'tell application "System Events" to tell process "Zeitgeld" to click menu bar item 1 of menu bar 2' >/dev/null || true; sleep 2; }
           foto() { sleep 1; screencapture -x "$B/$1.png"; }
           for S in light dark; do
             defaults write io.github.wschmitza.zeiterfassung zeit.theme $S
-            open /Applications/Zeiterfassung.app; sleep 8; foto app-$S
+            open /Applications/Zeitgeld.app; sleep 8; foto app-$S
             if [ $S = light ]; then
               klick 800,395; foto bearbeiten; esc
               # Notizen: abhaken, Befehl tippen, Liste fortsetzen
@@ -88,10 +88,10 @@ jobs:
             # Muss sichtbar bleiben, wenn eine andere App vorn ist oder der Schreibtisch angeklickt wird
             [ $S = light ] && { open -a TextEdit; sleep 4; klick 60,700; foto pomodoro-andere-app; cliclick dd:1400,70 dm:1380,90 dm:1340,130 dm:1300,170 du:1300,170; foto pomodoro-verschoben; osascript -e 'tell application "TextEdit" to quit' || true; }
             [ $S = light ] && { klick 1376,167; foto pomodoro-einstellungen; }
-            pgrep -x Zeiterfassung || echo "::error::App läuft nicht"
-            pkill -x Zeiterfassung; sleep 1
+            pgrep -x Zeitgeld || echo "::error::App läuft nicht"
+            pkill -x Zeitgeld; sleep 1
           done
-          defaults write io.github.wschmitza.zeiterfassung zeit.theme light; open /Applications/Zeiterfassung.app; sleep 5
+          defaults write io.github.wschmitza.zeiterfassung zeit.theme light; open /Applications/Zeitgeld.app; sleep 5
           test "$(cat "$O/thema")" = light || echo "::error::Hell/Dunkel nicht an das Widget weitergegeben"
           taste 'key code 49 using command down'; sleep 2; taste 'keystroke "Wartungsvertrag"'; sleep 6; foto spotlight; taste 'key code 36'; sleep 3; foto spotlight-liste; klick 640,510; sleep 1; foto spotlight-klick; cliclick dc:640,510; sleep 3; foto spotlight-geoeffnet
           log show --last 10m --info --predicate 'subsystem == "io.github.wschmitza.zeiterfassung"' | tail -20
@@ -102,4 +102,4 @@ jobs:
         with: { name: app-bilder, path: "${{ runner.temp }}/bilder" }
       - uses: actions/upload-artifact@v4
         if: always()
-        with: { name: Zeiterfassung-Mac, path: mac/Zeiterfassung-Mac.zip }
+        with: { name: Zeitgeld-Mac, path: mac/Zeitgeld-Mac.zip }
