@@ -93,7 +93,7 @@ jobs:
           done
           defaults write io.github.wschmitza.zeiterfassung zeit.theme light; open /Applications/Zeiterfassung.app; sleep 5
           test "$(cat "$O/thema")" = light || echo "::error::Hell/Dunkel nicht an das Widget weitergegeben"
-          taste 'key code 49 using command down'; sleep 2; taste 'keystroke "Wartungsvertrag"'; sleep 6; foto spotlight; taste 'key code 36'; sleep 3; foto spotlight-geoeffnet
+          taste 'key code 49 using command down'; sleep 2; taste 'keystroke "Wartungsvertrag"'; sleep 6; foto spotlight; taste 'key code 36'; sleep 3; foto spotlight-liste; klick 640,510; sleep 1; foto spotlight-klick; cliclick dc:640,510; sleep 3; foto spotlight-geoeffnet
           log show --last 10m --info --predicate 'subsystem == "io.github.wschmitza.zeiterfassung"' | tail -20
           pluginkit -m -v -p com.apple.widgetkit-extension | grep zeiterfassung
           ls ~/Library/Logs/DiagnosticReports | grep -i zeit || echo "keine Abstürze"
