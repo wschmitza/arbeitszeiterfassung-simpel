@@ -82,7 +82,7 @@ jobs:
             fi
             leiste; klick 1234,346; foto pomodoro-$S
             # Muss sichtbar bleiben, wenn eine andere App vorn ist oder der Schreibtisch angeklickt wird
-            [ $S = light ] && { open -a TextEdit; sleep 4; klick 60,700; foto pomodoro-andere-app; osascript -e 'tell application "TextEdit" to quit' || true; }
+            [ $S = light ] && { open -a TextEdit; sleep 4; klick 60,700; foto pomodoro-andere-app; cliclick dd:1330,300 dm:1300,400 dm:1200,500 du:1200,500; foto pomodoro-verschoben; osascript -e 'tell application "TextEdit" to quit' || true; }
             [ $S = light ] && { klick 1339,65; foto pomodoro-einstellungen; }
             pgrep -x Zeiterfassung || echo "::error::App läuft nicht"
             pkill -x Zeiterfassung; sleep 1

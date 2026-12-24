@@ -242,7 +242,6 @@ $('kstart').onchange = () => {
 
 /* ---------- Auswahlbalken ---------- */
 const FRIST_NAMEN = { gesamt: 'Gesamt', tag: 'Heute', woche: 'Woche', monat: 'Monat' }
-const FRIST_IN = { tag: 'heute', woche: 'diese Woche', monat: 'diesen Monat' }
 // Füllstand: mit Kontingent der verbrauchte Anteil des knappsten, sonst Anteil am 8-Stunden-Tag (heute)
 const fuellung = { projektId: 0, unterprojektId: 0 }
 function zeigeBalken() {
@@ -261,7 +260,7 @@ function zeigeBalken() {
     let info = '', anteil = 0
     const eng = p && n ? engstes(kontingente(D, p, k === 'projektId' ? null : unterprojekt(D, z.unterprojektId))) : null
     if (eng) {
-      info = (eng.rest >= 0 ? T('· noch {d} h', { d: dauer(eng.rest) }) : T('· {d} h drüber', { d: dauer(-eng.rest) })) + (eng.art === 'gesamt' ? '' : ' ' + T(FRIST_IN[eng.art]))
+      info = (eng.rest >= 0 ? T('· noch {d} h', { d: dauer(eng.rest) }) : T('· {d} h drüber', { d: dauer(-eng.rest) })) + (eng.art === 'gesamt' ? '' : ' · ' + T(FRIST_NAMEN[eng.art]))
       anteil = eng.anteil
     } else if (n && !b) {
       const ms = heuteMs((e) => e.projektId === z.projektId && (k === 'projektId' || e.unterprojektId === z.unterprojektId))
@@ -269,6 +268,7 @@ function zeigeBalken() {
       anteil = ms / (sollHeute() || 8 * 3600e3)
     }
     el.querySelector('.lab i').textContent = info
+    el.querySelector('.pos').hidden = !!eng && eng.art !== 'gesamt' // Platz für die Frist
     fuellung[k] = Math.min(1, anteil)
     w.setAttribute('aria-label', T(NAMEN[k]) + ': ' + (n || T('keine Auswahl')) + (info ? ' ' + info.slice(2) : '') + (L.length ? T(', antippen für nächstes') : ''))
   }

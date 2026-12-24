@@ -4,9 +4,9 @@ Native App (SwiftUI, ab macOS 14) in drei Teilen, im selben Design wie die iPhon
 
 | Teil | Was |
 |---|---|
-| **App** | Ein Fenster in drei Spalten, ausgelegt auf das MacBook Air 13": links Uhr, Projekt und Unterprojekt; Mitte Kontingent und „Heute“; rechts Auswertung (PDF/MD/CSV) und Sollarbeitszeit mit Überstundenkonto. |
+| **App** | Ein Fenster in drei Spalten, ausgelegt auf das MacBook Air 13": links Uhr, Projekt und Unterprojekt; Mitte Kontingente, „Heute“ und Notizen; rechts Auswertung (PDF/MD/CSV) und Sollarbeitszeit mit Überstundenkonto. |
 | **Widget** | Uhr, Projekt, Unterprojekt und Pause, direkt auf dem Schreibtisch bedienbar. Größen mittel und groß. |
-| **Pomodoro** | Kleines Zifferblatt in der Menüleiste mit Restzeit; Klick öffnet den Timer. Fokus, kurze und lange Pause, Runden, Überspringen, Ton und Mitteilung, einstellbare Längen. |
+| **Pomodoro** | Kleines Zifferblatt in der Menüleiste mit Restzeit; Klick öffnet den Timer, er bleibt über allen Fenstern stehen bis zum nächsten Klick auf das Symbol und lässt sich verschieben. Fokus, kurze und lange Pause, Runden, Überspringen, Ton und Mitteilung, einstellbare Längen. |
 
 ## Installieren
 
@@ -24,6 +24,9 @@ Native App (SwiftUI, ab macOS 14) in drei Teilen, im selben Design wie die iPhon
 | Start/Stopp | Zifferblatt anklicken oder ⌘↩ |
 | Pause | Runder Knopf neben dem Zifferblatt oder ⇧⌘P; in der Pause beendet er den Eintrag |
 | Projekt wählen | Balken anklicken (Liste) oder Pfeil (nächstes) |
+| Notizen | Untere Hälfte der Mitte, getrennt je Projekt und Unterprojekt (Reiter). `/` zeigt die Befehle: `/to-do`, `/liste`, `/nummern`, `/überschrift`, `/text`, `/datum`. Enter setzt eine Liste fort, Enter in einem leeren Punkt beendet sie. Kästchen anklicken hakt ab. Gespeichert wird von selbst. |
+| Notizen suchen | Systemsuche (⌘Leertaste); ein Klick auf den Treffer zeigt die Notiz, ohne die laufende Zeit umzustellen. Der Index bleibt auf dem Mac. |
+| Kontingent pro Tag, Woche, Monat | Im Projekt unter „Bearbeiten“, je Unterprojekt über das Uhr-Symbol unter „Unterprojekte“ |
 | Neues Projekt / Zeit nachtragen | ⌘N / ⇧⌘N |
 | Sicherung speichern / laden | ⌘S / ⌘O |
 | Fenster schließen | Zeit und Pomodoro laufen weiter; ganz beenden mit ⌘Q |
@@ -34,7 +37,7 @@ sie bleiben in den Daten erhalten.
 ## Daten
 
 `~/Library/Application Support/Zeiterfassung/daten.json`, dasselbe JSON-Format wie die Sicherung der iPhone-App. App und Widget
-ändern die Datei nur unter einer Sperre. Eine unlesbare Datei wird beiseitegelegt, nie überschrieben.
+ändern die Datei nur unter einer Sperre. Daneben liegen `sprache` und `thema` (Hell/Dunkel), damit das Widget der App folgt. Eine unlesbare Datei wird beiseitegelegt, nie überschrieben.
 
 **Noch offen: Abgleich mit dem iPhone.** Vorbereitet sind gleiches Format und gleiche Kennungen; Mac und iPhone haben bis dahin getrennte Daten.
 

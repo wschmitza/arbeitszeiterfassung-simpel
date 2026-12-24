@@ -126,7 +126,7 @@ private struct Balken: View {
         let a = z.d.auswahl
         // Mit Kontingent zählt das knappste
         if let s = z.d.kontingente(p, unter: ebene == .projekt ? nil : z.d.unterprojekt(a.unterprojektId), z.jetzt).min(by: { $0.rest! < $1.rest! }), let r = s.rest {
-            return ((r >= 0 ? T("· noch {d} h", ["d": dauer(r)]) : T("· {d} h drüber", ["d": dauer(-r)])) + s.art.inWorten, s.anteil!)
+            return ((r >= 0 ? T("· noch {d} h", ["d": dauer(r)]) : T("· {d} h drüber", ["d": dauer(-r)])) + (s.art == .gesamt ? "" : " · " + s.art.kurz), s.anteil!)
         }
         let t = z.d.heuteMs(z.jetzt) { $0.projektId == a.projektId && (ebene == .projekt || $0.unterprojektId == a.unterprojektId) }
         let soll = z.d.sollAm(z.jetzt) ?? 0
@@ -218,7 +218,6 @@ private struct Kontingent: View {
 
 extension Frist {
     var kurz: String { switch self { case .gesamt: return T("Gesamt"); case .tag: return T("Heute"); case .woche: return T("Woche"); case .monat: return T("Monat") } }
-    var inWorten: String { switch self { case .gesamt: return ""; case .tag: return " " + T("heute"); case .woche: return " " + T("diese Woche"); case .monat: return " " + T("diesen Monat") } }
     var jeFrist: String { switch self { case .gesamt: return T("Gesamt"); case .tag: return T("pro Tag"); case .woche: return T("pro Woche"); case .monat: return T("pro Monat") } }
 }
 

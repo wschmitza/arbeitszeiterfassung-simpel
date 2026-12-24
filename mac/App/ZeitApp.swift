@@ -41,7 +41,7 @@ private struct Fensterbefehl: Commands {
     @Environment(\.openWindow) private var auf
     var body: some Commands {
         let _ = (Fenster.auf = auf)
-        CommandGroup(before: .windowList) { Button(T("Zeiterfassung")) { Fenster.oeffnen() }.keyboardShortcut("0") }
+        EmptyCommands()
     }
 }
 

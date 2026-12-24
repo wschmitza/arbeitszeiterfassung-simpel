@@ -184,7 +184,7 @@ final class NotizText: NSTextView {
         guard let l = layoutManager, let c = textContainer, !string.isEmpty else { return [] }
         let o = textContainerOrigin, t = string as NSString
         let sicht = l.characterRange(forGlyphRange: l.glyphRange(forBoundingRect: r.offsetBy(dx: -o.x, dy: -o.y), in: c), actualGlyphRange: nil)
-        var liste: [(Int, NSRect, Bool)] = [], p = t.lineRange(for: NSRange(location: sicht.location, length: 0)).location
+        var liste: [(pos: Int, rect: NSRect, fertig: Bool)] = [], p = t.lineRange(for: NSRange(location: sicht.location, length: 0)).location
         while p < t.length, p <= NSMaxRange(sicht) {
             let z = Notiz.zeile(t, p), kopf = z.length >= 2 ? t.substring(with: NSRange(location: p, length: 2)) : ""
             if kopf == Notiz.OFFEN || kopf == Notiz.FERTIG {

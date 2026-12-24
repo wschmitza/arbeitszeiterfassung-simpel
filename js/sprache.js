@@ -17,7 +17,7 @@ const EN = {
   // Auswahl und Projektdaten
   'Zuordnung': 'Assignment', 'Projekt': 'Project', 'Unterprojekt': 'Subproject', 'Nächstes Projekt': 'Next project', 'Nächstes Unterprojekt': 'Next subproject',
   'zuerst Projekt': 'project first', 'antippen zum Anlegen': 'tap to create', '– keins –': '– none –', '– wählen –': '– choose –', '– ohne –': '– none –',
-  '· noch {d} h': '· {d} h left', '· {d} h drüber': '· {d} h over', '· {d} h heute': '· {d} h today', 'heute': 'today', 'diese Woche': 'this week', 'diesen Monat': 'this month',
+  '· noch {d} h': '· {d} h left', '· {d} h drüber': '· {d} h over', '· {d} h heute': '· {d} h today',
   'keine Auswahl': 'nothing selected', ', antippen für nächstes': ', tap for next', 'nicht zugeordnet': 'unassigned',
   'Projektdaten bearbeiten': 'Edit project details', 'Projekt anlegen oder bearbeiten': 'Create or edit a project',
   'Stundenkontingent': 'Hour budget', 'Leistungszeitraum': 'Project period', 'ab {d}': 'from {d}', 'bis {d}': 'until {d}',

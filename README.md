@@ -16,7 +16,7 @@ Gemerkte Orte (z. B. das Büro) starten die Zeit bei Ankunft und stoppen sie bei
 | Pause | Runder Knopf rechts unter dem Zifferblatt. Der Eintrag bleibt einer; die Pausenzeit wird abgezogen und in Liste und Export ausgewiesen. „Weiter“ setzt fort, der Stopp-Knopf in der Pause beendet (Ende = Pausenbeginn). Beim Bearbeiten/Nachtragen lässt sich die Pause in Minuten eintragen. Bei Rückkehr an einen gemerkten Ort geht es automatisch weiter. |
 | Zuordnen | Pfeil oder Balken antippen blättert weiter, Wischen vor/zurück. |
 | Anlegen, bearbeiten, entfernen | Knopf „Projekt anlegen oder bearbeiten“: neues Projekt (Name, Kunde, Leistungszeitraum, Kontingent), Unterprojekt, gewähltes Projekt bearbeiten. Entfernen geht nur, solange keine Zeiten daran hängen. |
-| Kontingent | Feld unter den Balken: erfasst / Kontingent, Rest, Balken (ab 80 % orange Schrift, darüber gestreift). Antippen öffnet das Bearbeiten. Gezählt wird das ganze Projekt samt Unterprojekten im Leistungszeitraum. |
+| Kontingent | Feld unter den Balken: erfasst / Kontingent, Rest, Balken (ab 80 % orange Schrift, darüber gestreift). Antippen öffnet das Bearbeiten. Gezählt wird das ganze Projekt samt Unterprojekten im Leistungszeitraum. Zusätzlich oder stattdessen: Stunden pro Tag, Woche (Mo–So) und Monat, die mit jeder Frist neu beginnen; auch je Unterprojekt (Reiter „Unterprojekt“). Der Balken oben zeigt das knappste. Der Export weist nur das Gesamtkontingent des Projekts aus. |
 | Eintrag ändern | Unter „Heute“ antippen: Zuordnung, Beginn/Ende, löschen. Offene Einträge früherer Tage stehen dort, bis sie zugeordnet sind. |
 | Sollarbeitszeit | Karte „Sollarbeitszeit“: Stunden je Wochentag (leer = frei, alles leer = keine Sollzeit). Kopf zeigt „Heute Ist / Soll“, das Zifferblatt „Soll um 13:30“ bzw. „+0:20 h über Soll“; einmalige Hinweise bei Erreichen des Solls und bei 10 h. Hinweise erscheinen nur bei geöffneter App. |
 | Überstundenkonto | Erscheint mit der Sollzeit (Karte „Sollarbeitszeit“): Kontostand, „Konto ab“ und Anfangssaldo (z. B. 3:30 oder -1:15). Freie Tage (Urlaub/krank/Feiertag, auch als Zeitraum) zählen nicht als Soll. Der laufende Tag zählt nur mit Mehrarbeit; sein Soll wird erst nach Tagesende fällig. Auswertung und Export zeigen Saldo im Zeitraum und Kontostand. Hinweis: Eine geänderte Sollzeit gilt rückwirkend für das ganze Konto. |
@@ -42,7 +42,7 @@ oder angepinnter Tab). Ohne Automatik ist das Home-Bildschirm-Symbol die schöne
 
 - Nur auf dem Gerät (localStorage), nichts verlässt das iPhone. Regelmäßig „Sicherung speichern“ nutzen.
 - Modell (verschlankt aus `wschmitza/arbeitszeiterfassung`): `projekte` (→ `kundeId` optional, `von`/`bis` Leistungszeitraum,
-  `kontingent` in Stunden), `kunden` (nur Namen, am Projekt angegeben), `unterprojekte` (→ `projektId`), `eintraege` (Beginn/Ende in ms, Zuordnung darf leer sein), `orte`, `laufend`.
+  `kontingent`, `kontingentTag`, `kontingentWoche`, `kontingentMonat` in Stunden, ebenso am Unterprojekt), `notizen` (Text je Projekt- oder Unterprojekt-ID, bearbeitet nur in der Mac-App), `kunden` (nur Namen, am Projekt angegeben), `unterprojekte` (→ `projektId`), `eintraege` (Beginn/Ende in ms, Zuordnung darf leer sein), `orte`, `laufend`.
 - Einträge hängen an `projektId`/`unterprojektId`; der Kunde ergibt sich aus dem Projekt. Ältere Daten mit
   reiner Kundenzuordnung werden beim Laden auf ein gleichnamiges Projekt umgestellt (`migrieren` in `js/daten.js`).
 

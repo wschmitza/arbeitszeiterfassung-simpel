@@ -1,10 +1,12 @@
 // Notizen in der Systemsuche (Spotlight). Der Index liegt nur auf diesem Mac; ein Klick auf den Treffer öffnet die Notiz in der App.
 import CoreSpotlight
 import OSLog
+import UniformTypeIdentifiers
 
 @MainActor enum NotizSuche {
     private struct Punkt: Equatable { var titel: String; var text: String }
-    private static let BEREICH = "notizen", log = Logger(subsystem: "io.github.wschmitza.zeiterfassung", category: "suche")
+    private static let BEREICH = "notizen"
+    private nonisolated static let log = Logger(subsystem: "io.github.wschmitza.zeiterfassung", category: "suche")
     private static var stand: [String: Punkt]? // nil = seit dem Start noch nicht abgeglichen
 
     /// Bringt den Index auf den Stand der Daten; schreibt nur, was sich geändert hat (auch umbenannte Projekte)
