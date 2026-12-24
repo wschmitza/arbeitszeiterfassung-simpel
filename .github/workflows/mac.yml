@@ -64,17 +64,21 @@ jobs:
           for R in 1470x956 1440x900 1680x1050 1600x900 1920x1080; do displayplacer "id:$I res:$R" 2>/dev/null && { echo "Auflösung $R"; break; }; done; sleep 3
           brew install --quiet cliclick
           klick() { cliclick "c:$1"; sleep 1; } # Koordinaten gelten für 1600x900
-          esc() { cliclick kp:esc; sleep 1; }
+          taste() { osascript -e "tell application \"System Events\" to $1" >/dev/null; sleep 0.5; }
+          esc() { taste 'key code 53'; sleep 1; }
           leiste() { osascript -e 'tell application "System Events" to tell process "Zeiterfassung" to click menu bar item 1 of menu bar 2' >/dev/null || true; sleep 2; }
           foto() { sleep 1; screencapture -x "$B/$1.png"; }
           for S in light dark; do
             defaults write io.github.wschmitza.zeiterfassung zeit.theme $S
             open /Applications/Zeiterfassung.app; sleep 8; foto app-$S
             if [ $S = light ]; then
-              klick 800,372; foto bearbeiten; esc
-              # Notizen: Befehl tippen, Liste fortsetzen, abhaken
-              klick 760,745; cliclick kd:cmd kp:arrow-down ku:cmd; cliclick kp:return t:/; foto notiz-befehle
-              cliclick t:to-do; cliclick kp:space; cliclick t:Angebot; cliclick kp:return; cliclick t:Rechnung; foto notiz-aufgaben; sleep 2
+              klick 800,395; foto bearbeiten; esc
+              # Notizen: abhaken, Befehl tippen, Liste fortsetzen
+              klick 611,640; foto notiz-abgehakt
+              klick 800,700; taste 'key code 125 using command down'; taste 'key code 36'; taste 'keystroke "/"'; foto notiz-befehle
+              taste 'keystroke "to-do Angebot"'; taste 'key code 36'; taste 'keystroke "Rechnung"'; foto notiz-aufgaben; sleep 2
+              grep -q '☐ Angebot\\n☐ Rechnung' "$O/daten.json" || echo "::error::Aufgabenliste nicht gespeichert"
+              grep -q '☑ Entwurf' "$O/daten.json" || echo "::error::Abhaken nicht gespeichert"
               node -e 'const n=JSON.parse(require("fs").readFileSync(process.argv[1])).notizen;console.log(JSON.stringify(n))' "$O/daten.json"
               klick 376,630; foto projekt; esc
               klick 1143,696; foto frei; esc
@@ -82,14 +86,14 @@ jobs:
             fi
             leiste; klick 1234,346; foto pomodoro-$S
             # Muss sichtbar bleiben, wenn eine andere App vorn ist oder der Schreibtisch angeklickt wird
-            [ $S = light ] && { open -a TextEdit; sleep 4; klick 60,700; foto pomodoro-andere-app; cliclick dd:1330,300 dm:1300,400 dm:1200,500 du:1200,500; foto pomodoro-verschoben; osascript -e 'tell application "TextEdit" to quit' || true; }
-            [ $S = light ] && { klick 1339,65; foto pomodoro-einstellungen; }
+            [ $S = light ] && { open -a TextEdit; sleep 4; klick 60,700; foto pomodoro-andere-app; cliclick dd:1400,70 dm:1380,90 dm:1340,130 dm:1300,170 du:1300,170; foto pomodoro-verschoben; osascript -e 'tell application "TextEdit" to quit' || true; }
+            [ $S = light ] && { klick 1376,167; foto pomodoro-einstellungen; }
             pgrep -x Zeiterfassung || echo "::error::App läuft nicht"
             pkill -x Zeiterfassung; sleep 1
           done
           defaults write io.github.wschmitza.zeiterfassung zeit.theme light; open /Applications/Zeiterfassung.app; sleep 5
           test "$(cat "$O/thema")" = light || echo "::error::Hell/Dunkel nicht an das Widget weitergegeben"
-          cliclick kd:cmd kp:space ku:cmd; sleep 2; cliclick t:Vorstellung; sleep 6; foto spotlight; cliclick kp:return; sleep 3; foto spotlight-geoeffnet
+          taste 'key code 49 using command down'; sleep 2; taste 'keystroke "Vorstellung"'; sleep 6; foto spotlight; taste 'key code 36'; sleep 3; foto spotlight-geoeffnet
           log show --last 10m --info --predicate 'subsystem == "io.github.wschmitza.zeiterfassung"' | tail -20
           pluginkit -m -v -p com.apple.widgetkit-extension | grep zeiterfassung
           ls ~/Library/Logs/DiagnosticReports | grep -i zeit || echo "keine Abstürze"

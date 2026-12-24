@@ -187,21 +187,19 @@ private struct Kontingent: View {
                         Text(s.rest.map { $0 >= 0 ? T("noch {d} h · {p} %", ["d": dauer($0), "p": Int((s.anteil! * 100).rounded())]) : T("{d} h über Kontingent", ["d": dauer(-$0)]) } ?? (fristen.isEmpty && unter.isEmpty ? T("kein Kontingent") : ""))
                             .foregroundStyle(ueber ? Color.warn : (s.anteil ?? 0) >= KNAPP ? Color.acc : Color.mut)
                     }
-                    if !fristen.isEmpty { reihe(fristen) }
-                    if let u, !unter.isEmpty {
-                        VStack(alignment: .leading, spacing: 5) { Text(T("Unterprojekt") + " · " + u.name).font(.geist(12, .halbfett)).foregroundStyle(Color.ink).lineLimit(1); reihe(unter) }.padding(.top, 2)
-                    }
+                    if !fristen.isEmpty || !unter.isEmpty { reihe(fristen.map { ($0, nil as String?) } + unter.map { ($0, u?.name) }) }
                 }.font(.geist(13)).monospacedDigit().padding(.horizontal, 20).padding(.vertical, 14).eingelassen(rund(26), 5)
             }.buttonStyle(.tasten).help(T("Projektdaten bearbeiten"))
         }
     }
-    /// Kontingente je Frist als kleine Balken nebeneinander
-    private func reihe(_ liste: [KontingentStand]) -> some View {
-        LazyVGrid(columns: [GridItem(.adaptive(minimum: 82), spacing: 14)], alignment: .leading, spacing: 8) {
-            ForEach(liste, id: \.art) { s in
+    /// Kontingente je Frist als kleine Balken nebeneinander; die des Unterprojekts mit dessen Namen
+    private func reihe(_ liste: [(KontingentStand, String?)]) -> some View {
+        LazyVGrid(columns: [GridItem(.adaptive(minimum: 92), spacing: 14)], alignment: .leading, spacing: 8) {
+            ForEach(Array(liste.enumerated()), id: \.offset) { _, x in
+                let (s, name) = x
                 let a = s.anteil!, farbe = a > 1 ? Color.warn : a >= KNAPP ? Color.acc : Color.ink
                 VStack(alignment: .leading, spacing: 3) {
-                    Text(s.art.kurz).font(.geist(11)).foregroundStyle(Color.mut)
+                    HStack(spacing: 3) { if let name { Text(name).truncationMode(.tail); Text("·") }; Text(s.art.kurz).fixedSize() }.font(.geist(11)).foregroundStyle(Color.mut).lineLimit(1)
                     Text("\(dauer(s.ms)) / \(dauer(s.soll!))").font(.geist(12, .halbfett)).foregroundStyle(farbe).lineLimit(1).minimumScaleFactor(0.8)
                     GeometryReader { g in Capsule().fill(a > 1 ? AnyShapeStyle(Color.warn) : AnyShapeStyle(AKZENT)).frame(width: max(8, g.size.width * min(1, a))) }.frame(height: 8).eingelassen(Capsule(), 2)
                 }.accessibilityElement(children: .combine)

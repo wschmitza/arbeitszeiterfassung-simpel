@@ -8,7 +8,7 @@ import SwiftUI
     private lazy var tafel: Tafel = {
         let t = Tafel(contentRect: NSRect(x: 0, y: 0, width: 300, height: 480), styleMask: [.borderless, .nonactivatingPanel], backing: .buffered, defer: true)
         t.level = .floating; t.hidesOnDeactivate = false; t.isReleasedWhenClosed = false; t.isMovableByWindowBackground = true
-        t.collectionBehavior = [.canJoinAllSpaces, .fullScreenAuxiliary]
+        t.collectionBehavior = [.canJoinAllSpaces, .fullScreenAuxiliary, .stationary] // .stationary: bleibt auch bei „Schreibtisch einblenden“ (Klick auf den Hintergrund)
         t.isOpaque = false; t.backgroundColor = .clear; t.hasShadow = true; t.title = "Pomodoro"
         let h = Sofort(rootView: AnyView(Inhalt().environment(PomodoroZustand.einer).environment(Zustand.einer))); h.sizingOptions = []
         t.contentView = h

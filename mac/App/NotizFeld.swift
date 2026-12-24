@@ -93,7 +93,7 @@ struct NotizFeld: NSViewRepresentable {
         t.textContainerInset = NSSize(width: 14, height: 10)
         t.insertionPointColor = Notizstil.farbe("acc"); t.typingAttributes = Notizstil.grund
         t.setAccessibilityLabel(T("Notizen"))
-        let s = NSScrollView(); s.drawsBackground = false; s.hasVerticalScroller = true; s.autohidesScrollers = true; s.scrollerStyle = .overlay; s.documentView = t
+        let s = Rollfeld(); s.drawsBackground = false; s.hasVerticalScroller = true; s.autohidesScrollers = true; s.scrollerStyle = .overlay; s.documentView = t
         context.coordinator.verbinden(t)
         return s
     }
@@ -181,17 +181,18 @@ final class NotizText: NSTextView {
         return true
     }
 
-    /// Kästchen im sichtbaren Bereich: Position der Zeile, Rechteck, erledigt
-    private func kaestchen(in r: NSRect) -> [(pos: Int, rect: NSRect, fertig: Bool)] {
+    /// Marken im sichtbaren Bereich: Position der Zeile, Marke, Rechteck der ersten Textzeile
+    private func marken(in r: NSRect) -> [(pos: Int, marke: String, rect: NSRect)] {
         guard let l = layoutManager, let c = textContainer, !string.isEmpty else { return [] }
         let o = textContainerOrigin, t = string as NSString
         let sicht = l.characterRange(forGlyphRange: l.glyphRange(forBoundingRect: r.offsetBy(dx: -o.x, dy: -o.y), in: c), actualGlyphRange: nil)
-        var liste: [(pos: Int, rect: NSRect, fertig: Bool)] = [], p = t.lineRange(for: NSRange(location: sicht.location, length: 0)).location
+        var liste: [(pos: Int, marke: String, rect: NSRect)] = [], p = t.lineRange(for: NSRange(location: sicht.location, length: 0)).location
         while p < t.length, p <= NSMaxRange(sicht) {
-            let z = Notiz.zeile(t, p), kopf = z.length >= 2 ? t.substring(with: NSRange(location: p, length: 2)) : ""
-            if kopf == Notiz.OFFEN || kopf == Notiz.FERTIG {
-                let zeile = l.lineFragmentUsedRect(forGlyphAt: l.glyphIndexForCharacter(at: p), effectiveRange: nil), g = Notizstil.KASTEN
-                liste.append((p, NSRect(x: o.x, y: o.y + zeile.minY + (Notizstil.ZEILE - g) / 2, width: g, height: g), kopf == Notiz.FERTIG))
+            let z = Notiz.zeile(t, p), m = Notiz.marke(t.substring(with: z)), n = m.utf16.count
+            if n > 0, m != "# " {
+                // Nach dem ersten Zeichen hinter der Marke richten; die Marke selbst ist winzig und unsichtbar gesetzt
+                let g = l.glyphIndexForCharacter(at: min(p + n, NSMaxRange(z) - 1)), zeile = l.lineFragmentRect(forGlyphAt: g, effectiveRange: nil)
+                liste.append((p, m, NSRect(x: o.x, y: o.y + zeile.minY, width: Notizstil.einzug(m), height: Notizstil.ZEILE)))
             }
             let naechste = NSMaxRange(t.lineRange(for: NSRange(location: p, length: 0)))
             if naechste <= p { break }
@@ -201,23 +202,33 @@ final class NotizText: NSTextView {
     }
     override func draw(_ r: NSRect) {
         super.draw(r)
-        for k in kaestchen(in: r) {
-            let form = NSBezierPath(roundedRect: k.rect.insetBy(dx: 0.75, dy: 0.75), xRadius: 4.5, yRadius: 4.5)
-            if k.fertig {
+        for k in marken(in: r) {
+            guard k.marke == Notiz.OFFEN || k.marke == Notiz.FERTIG else {
+                var a = Notizstil.grund; a[.foregroundColor] = Notizstil.farbe("acc")
+                (k.marke.dropLast() as Substring).description.draw(in: k.rect.offsetBy(dx: k.marke == "• " ? 4 : 0, dy: 0), withAttributes: a)
+                continue
+            }
+            let g = Notizstil.KASTEN, q = NSRect(x: k.rect.minX, y: k.rect.minY + (Notizstil.ZEILE - g) / 2 + 1, width: g, height: g)
+            let form = NSBezierPath(roundedRect: q.insetBy(dx: 0.75, dy: 0.75), xRadius: 4.5, yRadius: 4.5)
+            if k.marke == Notiz.FERTIG {
                 Notizstil.farbe("acc").setFill(); form.fill()
-                let h = NSBezierPath(), g = k.rect.width // Haken; y wächst nach unten
-                h.move(to: NSPoint(x: k.rect.minX + g * 0.27, y: k.rect.minY + g * 0.53)); h.line(to: NSPoint(x: k.rect.minX + g * 0.44, y: k.rect.minY + g * 0.69)); h.line(to: NSPoint(x: k.rect.minX + g * 0.74, y: k.rect.minY + g * 0.33))
+                let h = NSBezierPath() // Haken; y wächst nach unten
+                h.move(to: NSPoint(x: q.minX + g * 0.27, y: q.minY + g * 0.53)); h.line(to: NSPoint(x: q.minX + g * 0.44, y: q.minY + g * 0.69)); h.line(to: NSPoint(x: q.minX + g * 0.74, y: q.minY + g * 0.33))
                 h.lineWidth = 1.8; h.lineCapStyle = .round; h.lineJoinStyle = .round; NSColor.white.setStroke(); h.stroke()
             } else { Notizstil.farbe("bg").setFill(); form.fill(); Notizstil.farbe("mut").setStroke(); form.lineWidth = 1.4; form.stroke() }
         }
     }
     override func mouseDown(with e: NSEvent) {
         let p = convert(e.locationInWindow, from: nil)
-        if let k = kaestchen(in: visibleRect).first(where: { $0.rect.insetBy(dx: -4, dy: -4).contains(p) }) {
+        if let k = marken(in: visibleRect).first(where: { ($0.marke == Notiz.OFFEN || $0.marke == Notiz.FERTIG) && $0.rect.contains(p) }) {
             let auswahl = selectedRange()
             if anwenden(Notiz.abhaken(string, k.pos)) { setSelectedRange(auswahl) }
         } else { super.mouseDown(with: e) }
     }
+}
+/// Schmaler Rollbalken über dem Text, auch wenn eine Maus angeschlossen ist
+private final class Rollfeld: NSScrollView {
+    override var scrollerStyle: NSScroller.Style { get { .overlay } set { super.scrollerStyle = .overlay } }
 }
 
 /// Schrift und Farben je Zeile nach ihrer Marke
@@ -226,10 +237,15 @@ enum Notizstil {
     static func farbe(_ n: String) -> NSColor { NSColor(named: n, bundle: buendel) ?? .labelColor }
     private static func schrift(_ g: CGFloat, _ s: Font.Staerke = .normal) -> NSFont { _ = Schrift.geladen; return NSFont(name: "Geist-\(s.rawValue)", size: g) ?? .systemFont(ofSize: g) }
     private static func absatz(_ einzug: CGFloat = 0, hoehe: CGFloat = ZEILE) -> NSParagraphStyle {
-        let p = NSMutableParagraphStyle(); p.minimumLineHeight = hoehe; p.maximumLineHeight = hoehe; p.headIndent = einzug; return p
+        let p = NSMutableParagraphStyle(); p.minimumLineHeight = hoehe; p.maximumLineHeight = hoehe; p.headIndent = einzug; p.firstLineHeadIndent = einzug; return p
     }
     static var grund: [NSAttributedString.Key: Any] { [.font: schrift(13.5), .foregroundColor: farbe("ink"), .paragraphStyle: absatz()] }
     private static var titel: [NSAttributedString.Key: Any] { [.font: schrift(17, .halbfett), .foregroundColor: farbe("ink"), .paragraphStyle: absatz(hoehe: 28)] }
+    /// Platz links für die Marke
+    static func einzug(_ m: String) -> CGFloat {
+        if m == "• " { return 18 }
+        return m == Notiz.OFFEN || m == Notiz.FERTIG ? 24 : max(22, ceil((m as NSString).size(withAttributes: [.font: schrift(13.5)]).width) + 4)
+    }
     static func beimTippen(_ s: String, _ pos: Int) -> [NSAttributedString.Key: Any] {
         let t = s as NSString; return Notiz.marke(t.substring(with: Notiz.zeile(t, pos))) == "# " ? titel : grund
     }
@@ -240,12 +256,9 @@ enum Notizstil {
             s.setAttributes(m == "# " ? titel : grund, range: mit)
             guard n > 0 else { return }
             if m == "# " { s.addAttributes([.font: schrift(0.1), .foregroundColor: NSColor.clear], range: kopf); return } // Marke ausgeblendet
-            // Die Marke auf feste Breite bringen, damit umbrochene Zeilen bündig stehen
-            let breit = ceil((m as NSString).size(withAttributes: [.font: schrift(13.5)]).width), soll: CGFloat = m == "• " ? 16 : m.hasPrefix("☐") || m.hasPrefix("☑") ? 24 : max(22, breit + 4)
-            s.addAttribute(.paragraphStyle, value: absatz(soll), range: mit)
-            s.addAttribute(.kern, value: soll - breit, range: NSRange(location: r.location + n - 1, length: 1))
-            if m == Notiz.OFFEN || m == Notiz.FERTIG { s.addAttribute(.foregroundColor, value: NSColor.clear, range: kopf) } // gezeichnet in NotizText.draw
-            else { s.addAttributes([.foregroundColor: farbe("acc")], range: kopf) }
+            // Die Marke zeichnet NotizText.draw in den Einzug; im Text ist sie winzig und unsichtbar
+            s.addAttribute(.paragraphStyle, value: absatz(einzug(m)), range: mit)
+            s.addAttributes([.font: schrift(0.1), .foregroundColor: NSColor.clear], range: kopf)
             if m == Notiz.FERTIG { s.addAttributes([.foregroundColor: farbe("mut"), .strikethroughStyle: NSUnderlineStyle.single.rawValue, .strikethroughColor: farbe("mut")], range: rest) }
         }
     }
