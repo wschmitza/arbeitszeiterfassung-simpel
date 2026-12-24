@@ -23,7 +23,7 @@ document.documentElement.classList.add('js')
   const reiter = $$('[role=tab]'), buehne = $('.fenster')
   const waehle = (t, fokus) => {
     for (const r of reiter) { const an = r === t; r.setAttribute('aria-selected', an); r.tabIndex = an ? 0 : -1; $('#' + r.getAttribute('aria-controls')).hidden = !an }
-    buehne.dataset.ansicht = t.dataset.ansicht; if (fokus) t.focus()
+    t.parentElement.style.setProperty('--i', reiter.indexOf(t)); buehne.dataset.ansicht = t.dataset.ansicht; if (fokus) t.focus()
   }
   reiter.forEach((t, i) => {
     t.onclick = () => waehle(t)

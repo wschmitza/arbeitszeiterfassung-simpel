@@ -128,9 +128,11 @@ input[type=range]::-moz-range-thumb { width: 2.25rem; height: 2.25rem; border: 1
 
 /* Mac */
 .kopf { display: flex; justify-content: space-between; align-items: end; gap: var(--a5) var(--a6); flex-wrap: wrap; }
-.reiter { display: flex; gap: var(--a1); padding: var(--a2); border-radius: 99px; background: var(--mulde); box-shadow: var(--tief); }
-.reiter button { min-height: 2.75rem; padding: 0 var(--a5); border: 0; border-radius: 99px; background: none; color: var(--tinte); font: 400 var(--t-s)/1 var(--schrift); cursor: pointer; }
-.reiter button[aria-selected=true] { background: var(--grund); font-weight: 600; box-shadow: 3px 3px 7px var(--dk), -3px -3px 7px var(--hl); }
+.reiter { --i: 0; position: relative; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); padding: var(--a2); border-radius: 99px; background: var(--mulde); box-shadow: var(--tief); }
+/* Der Knopf unter den Wörtern: vier gleich breite Felder, damit er nur verschoben werden muss */
+.reiter::before { content: ''; position: absolute; inset: var(--a2) auto var(--a2) var(--a2); width: calc((100% - 2 * var(--a2)) / 4); border-radius: 99px; background: var(--grund); box-shadow: 3px 3px 7px var(--dk), -3px -3px 7px var(--hl); transform: translateX(calc(var(--i) * 100%)); transition: transform .55s cubic-bezier(.3, 1.14, .45, 1); }
+.reiter button { position: relative; min-height: 2.75rem; min-width: 6.75rem; padding: 0; border: 0; border-radius: 99px; background: none; color: var(--tinte); font: 400 var(--t-s)/1 var(--schrift); cursor: pointer; }
+.reiter button[aria-selected=true] { font-weight: 600; }
 .fenster { position: relative; margin-top: var(--a6); perspective: 1700px; transform-style: preserve-3d; }
 .ebene { display: block; transition: transform .8s var(--aus), opacity .5s var(--aus); }
 .ebene img { box-shadow: 0 2.5rem 5rem -1.5rem var(--wurf); outline: 1px solid var(--glasrand); outline-offset: -1px; }
@@ -215,7 +217,7 @@ footer.rahmen { margin-top: var(--a9); padding-bottom: max(var(--a7), env(safe-a
   .kasse { justify-items: stretch; }
 }
 @media (max-width: 45rem) {
-  .kopf { align-items: stretch; flex-direction: column; } .reiter { width: 100%; } .reiter button { flex: 1 1 auto; padding: 0 var(--a2); }
+  .kopf { align-items: stretch; flex-direction: column; } .reiter { width: 100%; } .reiter button { min-width: 0; font-size: clamp(.75rem, 3.7vw, .9375rem); }
   .fenster { min-height: 25rem; display: grid; grid-template-columns: minmax(0, 1fr); align-items: center; margin-inline: calc(-1 * var(--rand)); overflow-x: clip; overflow-clip-margin: 0; }
   .haupt { width: 40rem; margin-left: var(--rand); }
   .widget { width: 86%; } .pomodoro { width: 58%; } .notizen { width: 88%; } .js .widget { right: 7%; } .js .pomodoro { right: 21%; } .js .notizen { right: 6%; }
