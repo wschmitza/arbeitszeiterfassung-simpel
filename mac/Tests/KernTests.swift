@@ -2,7 +2,7 @@ import XCTest
 
 final class KernTests: XCTestCase {
     struct Vergleich: Decodable { struct Fall: Decodable { var csv: String; var md: String; var name: String }
-        var jetzt: Ms; var kontostand: Ms; var kontingent: Ms; var netto: Ms; var faelle: [String: Fall] }
+        var jetzt: Ms; var kontostand: Ms; var kontingent: Ms; var netto: Ms; var fristen: [Ms]; var unter: [[Ms]]; var faelle: [String: Fall] }
     var v: Vergleich!, d: Daten!
 
     override func setUpWithError() throws {
@@ -18,6 +18,8 @@ final class KernTests: XCTestCase {
     func testGleichWieIPhone() {
         XCTAssertEqual(d.kontostand(v.jetzt), v.kontostand)
         XCTAssertEqual(d.kontingentStand(d.projekte[0], v.jetzt).ms, v.kontingent)
+        XCTAssertEqual([Frist.tag, .woche, .monat].map { d.kontingentStand(d.projekte[0], v.jetzt, art: $0).ms }, v.fristen)
+        XCTAssertEqual(d.kontingente(d.projekte[0], unter: d.unterprojekte[0], v.jetzt).map { [$0.ms, $0.rest!] }, v.unter)
         XCTAssertEqual(d.laufend!.netto(v.jetzt), v.netto)
         for (k, f) in v.faelle {
             let t = k.split(separator: "-").map(String.init)
@@ -25,7 +27,8 @@ final class KernTests: XCTestCase {
             let b = d.bericht(v.jetzt)
             gleich(b.csv(d), f.csv, k)
             // Nur das Standdatum hängt am heutigen Tag
-            gleich(b.markdown(d).replacingOccurrences(of: datum(jetztMs()), with: "X"), f.md.replacingOccurrences(of: datum(v.jetzt), with: "X").replacingOccurrences(of: datum(jetztMs()), with: "X"), k)
+            let ohneStand = { [v] (s: String) in [v!.jetzt, jetztMs()].reduce(s) { $0.replacingOccurrences(of: datum($1), with: "X") } }
+            gleich(ohneStand(b.markdown(d)), ohneStand(f.md), k)
             XCTAssertEqual(b.dateiname("csv"), f.name, k)
         }
     }
@@ -64,6 +67,28 @@ final class KernTests: XCTestCase {
         XCTAssertEqual(stundenLesen(""), 0); XCTAssertNil(stundenLesen("1:75")); XCTAssertNil(stundenLesen("abc"))
         XCTAssertTrue(uhrzeitLesen("930")! == (9, 30)); XCTAssertTrue(uhrzeitLesen("9")! == (9, 0)); XCTAssertTrue(uhrzeitLesen("17.05")! == (17, 5)); XCTAssertNil(uhrzeitLesen("25:00")); XCTAssertNil(uhrzeitLesen("x"))
         XCTAssertEqual(zahlLesen("7,5"), 7.5); XCTAssertNil(zahlLesen("-1")); XCTAssertNil(zahlLesen(""))
+    }
+
+    func testNotizen() {
+        func nach(_ t: String, _ a: NotizAenderung?) -> String? { a.map { (t as NSString).replacingCharacters(in: $0.bereich, with: $0.text) } }
+        func ende(_ t: String) -> NSRange { NSRange(location: t.utf16.count, length: 0) }
+        // „/to-do“ macht die Zeile zur Aufgabe, Enter setzt die Liste fort, ein leerer Punkt beendet sie
+        XCTAssertEqual(Notiz.ausgeschrieben("Heute\n/to-do", 12), .aufgabe); XCTAssertNil(Notiz.ausgeschrieben("/to", 3))
+        XCTAssertEqual(Notiz.ausfuehren(.aufgabe, "/to-do", 6), NotizAenderung(bereich: NSRange(location: 0, length: 6), text: "☐ ", cursor: 2))
+        XCTAssertEqual(nach("Milch /to-do", Notiz.ausfuehren(.aufgabe, "Milch /to-do", 12)), "☐ Milch ")
+        XCTAssertEqual(nach("☐ Milch", Notiz.umbruch("☐ Milch", ende("☐ Milch"))), "☐ Milch\n☐ ")
+        XCTAssertEqual(nach("☑ Milch", Notiz.umbruch("☑ Milch", ende("☑ Milch"))), "☑ Milch\n☐ ", "neue Aufgabe ist offen")
+        XCTAssertEqual(nach("☐ Milch\n☐ ", Notiz.umbruch("☐ Milch\n☐ ", ende("☐ Milch\n☐ "))), "☐ Milch\n")
+        XCTAssertEqual(nach("9.\u{A0}a", Notiz.umbruch("9.\u{A0}a", ende("9.\u{A0}a"))), "9.\u{A0}a\n10.\u{A0}")
+        XCTAssertNil(Notiz.umbruch("24. Dezember", ende("24. Dezember")), "getipptes Datum ist keine Liste"); XCTAssertNil(Notiz.umbruch("# Titel", ende("# Titel")))
+        XCTAssertEqual(nach("a\n☐ b", Notiz.ruecktaste("a\n☐ b", NSRange(location: 4, length: 0))), "a\nb"); XCTAssertNil(Notiz.ruecktaste("☐ b", ende("☐ b")))
+        XCTAssertEqual(nach("☐ a 😀\n☐ b", Notiz.abhaken("☐ a 😀\n☐ b", 8)), "☐ a 😀\n☑ b")
+        XCTAssertNil(Notiz.angefangen("und/oder", 4), "Schrägstrich im Wort ist kein Befehl"); XCTAssertNil(Notiz.angefangen("/xyz", 4)); XCTAssertNil(Notiz.angefangen("", 0))
+        XCTAssertEqual(Notiz.angefangen("/", 1)?.treffer.count, NotizBefehl.allCases.count); XCTAssertEqual(Notiz.angefangen("☐ /ü", 4)?.treffer, [.ueberschrift])
+        XCTAssertEqual(nach("☐ x /text", Notiz.ausfuehren(.text, "☐ x /text", 9)), "x ")
+        var x = d!; x.eintraege = []; x.laufend = nil; x.notizen = ["p1": "a", "u1": "b", "p2": "c"]
+        XCTAssertEqual(x.notizZiel, "u1"); XCTAssertEqual(x.zuordnung(notiz: "u1")?.projektId, "p1")
+        x.entfernen(projekt: "p1"); XCTAssertEqual(x.notizen, ["p2": "c"], "Notizen gehen mit dem Projekt")
     }
 
     func testPomodoro() {

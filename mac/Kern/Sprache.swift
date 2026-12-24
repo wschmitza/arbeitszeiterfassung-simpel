@@ -29,3 +29,15 @@ func T(_ text: String, _ werte: [String: Any] = [:]) -> String {
     for (k, v) in werte { s = s.replacingOccurrences(of: "{\(k)}", with: "\(v)") }
     return s
 }
+
+/// Am Knopf festgelegtes Hell/Dunkel als kleine Datei neben den Daten, damit das Widget der App folgt; ohne Datei gilt das System
+enum Thema {
+    private static var datei: URL { Speicher.ordner.appendingPathComponent("thema") }
+    static func gespeichert() -> String? { (try? String(contentsOf: datei, encoding: .utf8)).flatMap { ["light", "dark"].contains($0) ? $0 : nil } }
+    /// true, wenn sich etwas geändert hat
+    static func setzen(_ t: String?) -> Bool {
+        guard t != gespeichert() else { return false }
+        if let t { try? Speicher.schreiben(Data(t.utf8), nach: datei) } else { try? FileManager.default.removeItem(at: datei) }
+        return true
+    }
+}

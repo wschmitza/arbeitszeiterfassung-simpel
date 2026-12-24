@@ -23,6 +23,11 @@ final class BilderTests: XCTestCase {
                 }
             }
         }
+        // In der App festgelegtes Hell/Dunkel schlägt das des Systems
+        func bild(_ thema: String?, _ system: ColorScheme) throws -> Data {
+            try XCTUnwrap(ImageRenderer(content: WidgetAnsicht(stand: ZeitStand(date: date(t), daten: d, thema: thema), gross: false).frame(width: 344, height: 164).environment(\.colorScheme, system)).nsImage?.tiffRepresentation)
+        }
+        XCTAssertEqual(try bild("dark", .light), try bild(nil, .dark)); XCTAssertEqual(try bild("light", .dark), try bild(nil, .light)); XCTAssertNotEqual(try bild(nil, .light), try bild(nil, .dark))
         XCTAssertNotNil(NSFont(name: "Geist-SemiBold", size: 12), "Schrift geladen")
         let json = try JSONSerialization.jsonObject(with: Data(contentsOf: buendel.url(forResource: "vergleich", withExtension: "json")!)) as! [String: Any]
         var v = try Daten.lesen(JSONSerialization.data(withJSONObject: json["daten"]!)); v.zeitraum = "w0"

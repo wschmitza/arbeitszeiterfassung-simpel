@@ -98,13 +98,15 @@ extension Daten {
     mutating func kundenAufraeumen() { kunden.removeAll { k in !projekte.contains { $0.kundeId == k.id } } }
     mutating func entfernen(projekt id: String) {
         guard !benutzt(projekt: id) else { return }
+        for u in unterprojekteVon(id) { notizen[u.id] = nil }
+        notizen[id] = nil
         projekte.removeAll { $0.id == id }; unterprojekte.removeAll { $0.projektId == id }
         if auswahl.projektId == id { auswahl = Zuordnung() }
         kundenAufraeumen()
     }
     mutating func entfernen(unterprojekt id: String) {
         guard !benutzt(unterprojekt: id) else { return }
-        unterprojekte.removeAll { $0.id == id }
+        unterprojekte.removeAll { $0.id == id }; notizen[id] = nil
         if auswahl.unterprojektId == id { auswahl.unterprojektId = nil }
     }
 

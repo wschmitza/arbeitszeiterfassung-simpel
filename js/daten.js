@@ -10,9 +10,10 @@ const SCHLUESSEL = 'zeiterfassung.v1'
 
 /**
  * @typedef {{id:string,name:string}} Kunde
- * @typedef {{id:string,kundeId:string|null,name:string,von:string|null,bis:string|null,kontingent:number|null}} Projekt
- *   von/bis: Leistungszeitraum als 'JJJJ-MM-TT' (je optional), kontingent: Stunden (optional)
- * @typedef {{id:string,projektId:string,name:string}} Unterprojekt
+ * @typedef {{id:string,kundeId:string|null,name:string,von:string|null,bis:string|null,kontingent:number|null} & Fristen} Projekt
+ *   von/bis: Leistungszeitraum als 'JJJJ-MM-TT' (je optional), kontingent: Stunden insgesamt (optional)
+ * @typedef {{kontingentTag?:number|null,kontingentWoche?:number|null,kontingentMonat?:number|null}} Fristen   Stunden je Tag, Woche (Mo–So), Monat (optional)
+ * @typedef {{id:string,projektId:string,name:string,kontingent?:number|null} & Fristen} Unterprojekt
  * @typedef {{projektId:string|null,unterprojektId:string|null}} Zuordnung
  * @typedef {Zuordnung & {id:string,start:number,ende:number,ort:string|null,pause?:number}} Eintrag   Zeiten in ms seit 1970; pause: abzuziehende Pausen in ms
  * @typedef {Zuordnung & {id:string,start:number,ort:string|null,gewaehlt:number,pause?:number,pauseSeit?:number|null}} Laufend   pauseSeit: gerade in Pause
@@ -33,6 +34,7 @@ export function leer() {
     /** @type {{ab:string,start:number}|null} */ konto: null, // Überstundenkonto: Beginn 'JJJJ-MM-TT', Anfangssaldo in ms
     /** @type {Object<string,'urlaub'|'krank'|'feiertag'>} */ frei: {}, // Tage ohne Soll, Schlüssel 'JJJJ-MM-TT'
     /** @type {(number|null)[]|null} */ soll: null, // Sollstunden Mo…So; null = keine Sollzeit (z. B. freiberuflich)
+    /** @type {Object<string,string>} */ notizen: {}, // Text je Projekt- bzw. Unterprojekt-ID; bearbeitet wird er in der Mac-App
     zeitraum: 'w0',
   }
 }
@@ -64,7 +66,7 @@ export function migrieren(d) {
     if (!('unterprojektId' in z)) z.unterprojektId = null
   }
   d.eintraege.forEach(fix); fix(d.laufend); fix(d.auswahl)
-  d.frei ??= {}; d.konto ??= null
+  d.frei ??= {}; d.konto ??= null; d.notizen ??= {}
   if (d.soll?.some((h) => h) && !d.konto) d.konto = { ab: tagSchluessel(Date.now()), start: 0 } // Sollzeit ohne Konto (Vorversion)
   delete d.pause // kurzzeitige Vorversion der Pause (eigener Zustand statt Feld am Eintrag)
   for (const p of d.projekte) { p.kundeId ??= null; p.von ??= null; p.bis ??= null; p.kontingent ??= null }
@@ -158,22 +160,38 @@ export function kontostand(d, jetzt = Date.now()) {
 
 export const tagBeginn = (s) => { const [j, m, t] = s.split('-').map(Number); return +new Date(j, m - 1, t) }
 
+/** Kontingente: Feld am Projekt/Unterprojekt je Frist */
+export const FRISTEN = { gesamt: 'kontingent', tag: 'kontingentTag', woche: 'kontingentWoche', monat: 'kontingentMonat' }
+/** Laufender Tag, laufende Woche (Mo–So) bzw. laufender Monat als [von, bis) */
+function frist(art, jetzt) {
+  if (art === 'gesamt') return [-Infinity, Infinity]
+  const t = new Date(jetzt), j = t.getFullYear(), m = t.getMonth(), mo = t.getDate() - ((t.getDay() + 6) % 7)
+  if (art === 'monat') return [+new Date(j, m, 1), +new Date(j, m + 1, 1)]
+  return art === 'woche' ? [+new Date(j, m, mo), +new Date(j, m, mo + 7)] : [+new Date(j, m, t.getDate()), +new Date(j, m, t.getDate() + 1)]
+}
+
 /**
- * Stand des Stundenkontingents: erfasste Zeit des Projekts (alle Unterprojekte) im Leistungszeitraum,
- * ohne Zeitraum über alle Einträge. Der laufende Eintrag zählt mit.
+ * Stand eines Stundenkontingents: erfasste Zeit des Projekts (alle Unterprojekte) bzw. nur des Unterprojekts u im
+ * Leistungszeitraum, ohne Zeitraum über alle Einträge; je Tag/Woche/Monat nur in der laufenden Frist.
+ * Der laufende Eintrag zählt mit.
  */
-export function kontingentStand(d, p, jetzt = Date.now()) {
-  const ab = p.von ? tagBeginn(p.von) : -Infinity
-  const bis = p.bis ? tagBeginn(p.bis) + 864e5 : Infinity // bis einschließlich dieses Tages
+export function kontingentStand(d, p, jetzt = Date.now(), art = 'gesamt', u = null) {
+  const lab = p.von ? tagBeginn(p.von) : -Infinity, lbis = p.bis ? tagBeginn(p.bis) + 864e5 : Infinity // bis einschließlich dieses Tages
+  const [fab, fbis] = frist(art, jetzt), ab = Math.max(lab, fab), bis = Math.min(lbis, fbis)
+  const passt = (e) => e.projektId === p.id && (!u || e.unterprojektId === u.id)
   let ms = 0
-  for (const e of d.eintraege) if (e.projektId === p.id && e.start >= ab && e.start < bis) ms += netto(e)
+  for (const e of d.eintraege) if (passt(e) && e.start >= ab && e.start < bis) ms += netto(e)
   const l = d.laufend
-  if (l && l.projektId === p.id && l.start < bis && jetzt > ab) ms += Math.max(0, Math.min(jetzt, bis) - Math.max(l.start, ab) - pausenMs(l, jetzt))
-  const soll = p.kontingent ? p.kontingent * 3600e3 : null
+  if (l && passt(l) && l.start < bis && jetzt > ab) ms += Math.max(0, Math.min(jetzt, bis) - Math.max(l.start, ab) - pausenMs(l, jetzt))
+  const h = (u ?? p)[FRISTEN[art]], soll = h ? h * 3600e3 : null
   return {
-    ms, soll,
+    art, ms, soll,
     rest: soll === null ? null : soll - ms,
     anteil: soll ? ms / soll : null,
-    phase: jetzt < ab ? 'vor' : jetzt >= bis ? 'nach' : 'in',
+    phase: jetzt < lab ? 'vor' : jetzt >= lbis ? 'nach' : 'in',
   }
 }
+/** Alle eingetragenen Kontingente des Projekts bzw. des Unterprojekts u */
+export const kontingente = (d, p, u = null, jetzt = Date.now()) => Object.keys(FRISTEN).filter((a) => (u ?? p)[FRISTEN[a]] > 0).map((a) => kontingentStand(d, p, jetzt, a, u))
+/** Das Kontingent mit dem kleinsten Rest */
+export const engstes = (liste) => liste.reduce((a, b) => (!a || b.rest < a.rest ? b : a), null)

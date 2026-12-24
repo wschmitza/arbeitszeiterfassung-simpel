@@ -1,6 +1,6 @@
 // Zeiterfassung – Oberfläche und Abläufe.
 import * as daten from './daten.js'
-import { bezeichnung, kunde, projekt, unterprojekt, unterprojekteVon, neueId, kontingentStand, tagBeginn, netto, pausenMs, kontostand, ueberstunden, sollAm, FREI } from './daten.js'
+import { bezeichnung, kunde, projekt, unterprojekt, unterprojekteVon, neueId, kontingentStand, kontingente, engstes, tagBeginn, netto, pausenMs, kontostand, ueberstunden, sollAm, FREI } from './daten.js'
 import { zwei, uhr, dauer, datum, kw, tagSchluessel, mitternacht, vorzeichen, stundenLesen } from './format.js'
 import * as ausgabe from './export.js'
 import { T, sprache, gebiet, festeTexte, spracheSetzen } from './sprache.js'
@@ -241,7 +241,9 @@ $('kstart').onchange = () => {
 }
 
 /* ---------- Auswahlbalken ---------- */
-// Füllstand: beim Projekt mit Kontingent der verbrauchte Anteil, sonst Anteil am 8-Stunden-Tag (heute)
+const FRIST_NAMEN = { gesamt: 'Gesamt', tag: 'Heute', woche: 'Woche', monat: 'Monat' }
+const FRIST_IN = { tag: 'heute', woche: 'diese Woche', monat: 'diesen Monat' }
+// Füllstand: mit Kontingent der verbrauchte Anteil des knappsten, sonst Anteil am 8-Stunden-Tag (heute)
 const fuellung = { projektId: 0, unterprojektId: 0 }
 function zeigeBalken() {
   const z = ziel(), b = bearbeitet()
@@ -257,9 +259,10 @@ function zeigeBalken() {
     v.textContent = n || (!elternDa ? T('zuerst Projekt') : !L.length ? (k === 'projektId' ? T('antippen zum Anlegen') : T('– keins –')) : k === 'projektId' ? T('– wählen –') : T('– ohne –'))
     v.classList.toggle('empty', !n)
     let info = '', anteil = 0
-    if (k === 'projektId' && st?.soll) {
-      info = st.rest >= 0 ? T('· noch {d} h', { d: dauer(st.rest) }) : T('· {d} h drüber', { d: dauer(-st.rest) })
-      anteil = st.anteil
+    const eng = p && n ? engstes(kontingente(D, p, k === 'projektId' ? null : unterprojekt(D, z.unterprojektId))) : null
+    if (eng) {
+      info = (eng.rest >= 0 ? T('· noch {d} h', { d: dauer(eng.rest) }) : T('· {d} h drüber', { d: dauer(-eng.rest) })) + (eng.art === 'gesamt' ? '' : ' ' + T(FRIST_IN[eng.art]))
+      anteil = eng.anteil
     } else if (n && !b) {
       const ms = heuteMs((e) => e.projektId === z.projektId && (k === 'projektId' || e.unterprojektId === z.unterprojektId))
       if (ms >= 60000) info = T('· {d} h heute', { d: dauer(ms) })
@@ -269,15 +272,17 @@ function zeigeBalken() {
     fuellung[k] = Math.min(1, anteil)
     w.setAttribute('aria-label', T(NAMEN[k]) + ': ' + (n || T('keine Auswahl')) + (info ? ' ' + info.slice(2) : '') + (L.length ? T(', antippen für nächstes') : ''))
   }
-  zeigeKontingent(p, st)
+  zeigeKontingent(p, st, unterprojekt(D, z.unterprojektId))
   zeigeBearbeiten()
 }
 const kurz = (s) => { if (sprache() === 'en') return datum(tagBeginn(s)).replace(/ 20(\d\d)$/, ' $1'); const [j, m, t] = s.split('-'); return `${t}.${m}.${j.slice(2)}` }
-function zeigeKontingent(p, st) {
-  const box = $('kont')
-  box.hidden = !p || !(p.kundeId || p.von || p.bis || p.kontingent)
+function zeigeKontingent(p, st, u) {
+  const box = $('kont'), fristen = p ? kontingente(D, p).filter((s) => s.art !== 'gesamt') : [], unter = p && u ? kontingente(D, p, u) : []
+  box.hidden = !p || !(p.kundeId || p.von || p.bis || p.kontingent || fristen.length || unter.length)
   if (box.hidden) return
-  $('kkunde').textContent = kunde(D, p.kundeId)?.name ?? (p.kontingent ? T('Stundenkontingent') : T('Leistungszeitraum'))
+  zeigeFristen($('kfristen'), fristen, '')
+  zeigeFristen($('kunter'), unter, u?.name)
+  $('kkunde').textContent = kunde(D, p.kundeId)?.name ?? (p.kontingent || !(p.von || p.bis) ? T('Stundenkontingent') : T('Leistungszeitraum'))
   $('kzeit').textContent = p.von && p.bis ? `${kurz(p.von)} – ${kurz(p.bis)}` : p.von ? T('ab {d}', { d: kurz(p.von) }) : p.bis ? T('bis {d}', { d: kurz(p.bis) }) : ''
   $('kzeit').classList.toggle('warnt', st.phase !== 'in')
   if (st.phase === 'nach') $('kzeit').textContent = T('Leistungszeitraum endete {d}', { d: kurz(p.bis) })
@@ -291,9 +296,26 @@ function zeigeKontingent(p, st) {
     $('krest').textContent = st.rest >= 0 ? T('noch {d} h · {p} %', { d: dauer(st.rest), p: Math.round(st.anteil * 100) }) : T('{d} h über Kontingent', { d: dauer(-st.rest) })
   } else {
     $('kstand').textContent = T(p.von || p.bis ? '{d} h erfasst im Zeitraum' : '{d} h erfasst', { d: dauer(st.ms) })
-    $('krest').textContent = T('kein Kontingent')
+    $('krest').textContent = fristen.length || unter.length ? '' : T('kein Kontingent')
   }
 }
+/** Kontingente je Tag/Woche/Monat (beim Unterprojekt auch gesamt) als kleine Balken nebeneinander */
+function zeigeFristen(box, liste, name) {
+  box.hidden = !liste.length; box.innerHTML = ''
+  if (name) { const n = document.createElement('b'); n.textContent = T('Unterprojekt') + ' · ' + name; box.appendChild(n) }
+  for (const s of liste) {
+    const f = document.createElement('div')
+    f.className = s.rest < 0 ? 'ueber' : s.anteil >= KNAPP ? 'knapp' : ''
+    f.innerHTML = '<span></span><em></em><div class="kbar" aria-hidden="true"><i></i></div>'
+    f.querySelector('span').textContent = T(FRIST_NAMEN[s.art])
+    f.querySelector('em').textContent = `${dauer(s.ms)} / ${dauer(s.soll)}`
+    f.querySelector('i').style.width = Math.min(100, s.anteil * 100).toFixed(1) + '%'
+    box.appendChild(f)
+  }
+}
+/** Stunden aus einem Kontingentfeld: null = leer, NaN = ungültig */
+const kontingentLesen = (feld) => { const t = feld.value.trim().replace(',', '.'), h = Number(t); return t === '' ? null : h > 0 ? h : NaN }
+const KONTFELDER = { kontingent: 'pkont', kontingentTag: 'pkontT', kontingentWoche: 'pkontW', kontingentMonat: 'pkontM' }
 function waehle(k, id) {
   const z = ziel()
   if (z[k] !== id) {
@@ -471,7 +493,7 @@ function zeigeBlatt(formularFuellen) {
     $('pkunde').value = q ? kunde(D, q.kundeId)?.name ?? '' : ''
     $('pvon').value = q?.von ?? ''
     $('pbis').value = q?.bis ?? ''
-    $('pkont').value = q?.kontingent ? zahl(q.kontingent) : ''
+    for (const [f, i] of Object.entries(KONTFELDER)) $(i).value = q?.[f] ? zahl(q[f]) : ''
   }
   // Unterprojekt: das gewählte umbenennen oder entfernen
   const r = $('verwalten'); r.innerHTML = ''
@@ -487,6 +509,21 @@ function zeigeBlatt(formularFuellen) {
     u.name = neu; sichern(); zeigeBlatt(); alles(); meldung(T('Umbenannt in „{n}“', { n: neu }))
   }
   weg.onclick = () => entfernen('unterprojektId', u.id, u.name)
+  // Kontingente des gewählten Unterprojekts, gelten sofort
+  const g = document.createElement('div'); g.className = 'fl4'
+  for (const [f, name] of [['kontingent', 'Gesamt'], ['kontingentTag', 'pro Tag'], ['kontingentWoche', 'pro Woche'], ['kontingentMonat', 'pro Monat']]) {
+    const l = document.createElement('label'); l.className = 'fl in'
+    l.innerHTML = '<span></span><input inputmode="decimal" autocomplete="off" enterkeyhint="done" placeholder="–">'
+    l.querySelector('span').textContent = T(name)
+    const x = l.querySelector('input'); x.value = u[f] ? zahl(u[f]) : ''
+    x.onchange = () => {
+      const h = kontingentLesen(x)
+      if (Number.isNaN(h)) { x.value = u[f] ? zahl(u[f]) : ''; return meldung(T('Kontingent bitte als Zahl in Stunden, z. B. 40 oder 37,5')) }
+      unterprojekt(D, u.id)[f] = h; sichern(); alles()
+    }
+    g.appendChild(l)
+  }
+  const gt = document.createElement('span'); gt.className = 'gt'; gt.textContent = T('Stundenkontingent (Stunden, optional)'); r.append(gt, g)
 }
 const benutztVon = (pruef) => [...D.eintraege, ...(D.laufend ? [D.laufend] : [])].some(pruef)
 function kundenAufraeumen() { D.kunden = D.kunden.filter((k) => D.projekte.some((p) => p.kundeId === k.id)) }
@@ -494,7 +531,9 @@ function entfernen(k, id, n) {
   // Was an Einträgen hängt, bleibt erhalten: dann nur umbenennen
   const unter = k === 'unterprojektId' ? [id] : unterprojekteVon(D, id).map((u) => u.id)
   if (benutztVon((e) => (k === 'projektId' && e.projektId === id) || unter.includes(e.unterprojektId))) return meldung(T('„{n}“ hat erfasste Zeiten – nur ändern möglich', { n }))
-  if (!confirm(T(k === 'projektId' && unter.length ? '„{n}“ samt Unterprojekten entfernen?' : '„{n}“ entfernen?', { n }))) return
+  const notiz = [id, ...unter].some((x) => D.notizen[x])
+  if (!confirm(T(k === 'projektId' && unter.length ? '„{n}“ samt Unterprojekten entfernen?' : '„{n}“ entfernen?', { n }) + (notiz ? ' ' + T('Die Notizen dazu werden mit gelöscht.') : ''))) return
+  for (const x of [id, ...unter]) delete D.notizen[x]
   if (k === 'projektId') D.projekte = D.projekte.filter((x) => x.id !== id)
   D.unterprojekte = D.unterprojekte.filter((x) => !unter.includes(x.id))
   kundenAufraeumen()
@@ -514,9 +553,9 @@ $('pweg').onclick = () => { const p = projekt(D, ziel().projektId); if (p) entfe
 $('pform').onsubmit = (e) => {
   e.preventDefault()
   const name = $('pname').value.trim(), kname = $('pkunde').value.trim(), von = $('pvon').value || null, bis = $('pbis').value || null
-  const ktext = $('pkont').value.trim().replace(',', '.'), kontingent = ktext ? Number(ktext) : null
+  const kont = Object.fromEntries(Object.entries(KONTFELDER).map(([f, i]) => [f, kontingentLesen($(i))])), falsch = Object.keys(kont).find((f) => Number.isNaN(kont[f]))
   if (!name) { $('pname').focus(); return meldung(T('Bitte einen Projektnamen eingeben')) }
-  if (ktext && !(kontingent > 0)) { $('pkont').focus(); return meldung(T('Kontingent bitte als Zahl in Stunden, z. B. 40 oder 37,5')) }
+  if (falsch) { $(KONTFELDER[falsch]).focus(); return meldung(T('Kontingent bitte als Zahl in Stunden, z. B. 40 oder 37,5')) }
   if (von && bis && tagBeginn(von) > tagBeginn(bis)) return meldung(T('Leistungszeitraum: Beginn liegt nach dem Ende'))
   const alt = modus === 'bearbP' ? projekt(D, ziel().projektId) : null
   if (D.projekte.some((x) => x !== alt && x.name.toLowerCase() === name.toLowerCase())) return meldung(T('Projekt „{n}“ gibt es schon', { n: name }))
@@ -526,7 +565,7 @@ $('pform').onsubmit = (e) => {
     if (!k) { k = { id: neueId(), name: kname }; D.kunden.push(k) }
     kundeId = k.id
   }
-  const werte = { name, kundeId, von, bis, kontingent }
+  const werte = { name, kundeId, von, bis, ...kont }
   if (alt) { Object.assign(alt, werte); kundenAufraeumen(); blattZu(); sichern(); alles(); meldung(T('„{n}“ gespeichert', { n: name })); return }
   const id = neueId()
   D.projekte.push({ id, ...werte }); kundenAufraeumen()

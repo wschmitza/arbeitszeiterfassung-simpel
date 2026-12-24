@@ -11,16 +11,42 @@ func neueId() -> String { UUID().uuidString.lowercased() }
 
 struct Kunde: Codable, Identifiable, Equatable { var id: String; var name: String }
 
-struct Projekt: Codable, Identifiable, Equatable {
+struct Projekt: Codable, Identifiable, Equatable, Kontingentiert {
     var id: String
     var kundeId: String?
     var name: String
     var von: String? // Leistungszeitraum 'JJJJ-MM-TT'
     var bis: String?
-    var kontingent: Double? // Stunden
+    var kontingent: Double? // Stunden insgesamt
+    var kontingentTag: Double? // Stunden je Tag, Woche (Mo–So), Monat
+    var kontingentWoche: Double?
+    var kontingentMonat: Double?
 }
 
-struct Unterprojekt: Codable, Identifiable, Equatable { var id: String; var projektId: String; var name: String }
+struct Unterprojekt: Codable, Identifiable, Equatable, Kontingentiert {
+    var id: String
+    var projektId: String
+    var name: String
+    var kontingent: Double?
+    var kontingentTag: Double? // Stunden je Tag, Woche (Mo–So), Monat
+    var kontingentWoche: Double?
+    var kontingentMonat: Double?
+}
+
+/// Frist eines Stundenkontingents (FRISTEN in js/daten.js)
+enum Frist: String, CaseIterable { case gesamt, tag, woche, monat }
+protocol Kontingentiert {
+    var kontingent: Double? { get set }
+    var kontingentTag: Double? { get set }
+    var kontingentWoche: Double? { get set }
+    var kontingentMonat: Double? { get set }
+}
+extension Kontingentiert {
+    subscript(_ f: Frist) -> Double? {
+        get { switch f { case .gesamt: return kontingent; case .tag: return kontingentTag; case .woche: return kontingentWoche; case .monat: return kontingentMonat } }
+        set { switch f { case .gesamt: kontingent = newValue; case .tag: kontingentTag = newValue; case .woche: kontingentWoche = newValue; case .monat: kontingentMonat = newValue } }
+    }
+}
 
 protocol Zugeordnet {
     var projektId: String? { get set }
@@ -69,6 +95,7 @@ struct Daten: Codable, Equatable {
     var konto: Konto?
     var frei: [String: String] = [:] // 'JJJJ-MM-TT' → urlaub | krank | feiertag
     var soll: [Double?]? // Mo…So
+    var notizen: [String: String] = [:] // Text je Projekt- bzw. Unterprojekt-ID
     var zeitraum = "w0"
     var gesichert: Ms?
 
@@ -88,6 +115,7 @@ struct Daten: Codable, Equatable {
         auto = try c.decodeIfPresent(Bool.self, forKey: .auto) ?? true
         konto = try c.decodeIfPresent(Konto.self, forKey: .konto)
         frei = try c.decodeIfPresent([String: String].self, forKey: .frei) ?? [:]
+        notizen = try c.decodeIfPresent([String: String].self, forKey: .notizen) ?? [:]
         soll = try c.decodeIfPresent([Double?].self, forKey: .soll)
         if let s = soll, s.count != 7 { soll = Array((s + Array(repeating: nil, count: 7)).prefix(7)) }
         zeitraum = try c.decodeIfPresent(String.self, forKey: .zeitraum) ?? "w0"

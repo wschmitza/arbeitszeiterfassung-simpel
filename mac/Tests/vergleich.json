@@ -15,7 +15,10 @@
     "name": "Website-Relaunch",
     "von": "2026-10-20",
     "bis": "2026-12-31",
-    "kontingent": 37.5
+    "kontingent": 37.5,
+    "kontingentTag": 6,
+    "kontingentWoche": 12,
+    "kontingentMonat": 60
    },
    {
     "id": "p2",
@@ -30,7 +33,9 @@
    {
     "id": "u1",
     "projektId": "p1",
-    "name": "Konzeption"
+    "name": "Konzeption",
+    "kontingent": 20,
+    "kontingentWoche": 5
    },
    {
     "id": "u2",
@@ -124,11 +129,29 @@
    null,
    null
   ],
+  "notizen": {
+   "u1": "☐ Entwurf prüfen\n☑ Angebot"
+  },
   "zeitraum": "w0"
  },
  "kontostand": -1037700000,
  "kontingent": 113700000,
  "netto": 8400000,
+ "fristen": [
+  26400000,
+  47100000,
+  47100000
+ ],
+ "unter": [
+  [
+   53400000,
+   18600000
+  ],
+  [
+   26400000,
+   -8400000
+  ]
+ ],
  "faelle": {
   "de-w0": {
    "csv": "﻿Datum;Beginn;Ende;Pause (h:mm);Dauer (h:mm);Dauer (Std.);Projekt;Unterprojekt;Kunde\r\n21.12.2026;09:05;18:50;0:45;9:00;9,00;\"Büro \"\"intern\"\"\";\"\";\"\"\r\n22.12.2026;09:00;10:15;;1:15;1,25;\"nicht zugeordnet\";\"\";\"\"\r\n22.12.2026;10:15;16:00;;5:45;5,75;\"Website-Relaunch\";\"\";\"Müller & Söhne\"\r\n23.12.2026;07:00;12:00;;5:00;5,00;\"Website-Relaunch\";\"Konzeption\";\"Müller & Söhne\"\r\n\r\nÜberstunden;Soll;Ist;Saldo im Zeitraum;Kontostand gesamt\r\nab 20.10.2026;15:20;23:20;+8:00;-288:15\r\nFreie Tage;\"21.12.2026 krank\"\r\n",

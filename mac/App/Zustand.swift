@@ -12,12 +12,15 @@ final class Zustand {
     private(set) var meldung: String?
     var bearbeite: Ziel = .auswahl // .auswahl = nichts in Bearbeitung
     var blatt: Blatt?
+    private var notizWahl: String? // ausdrücklich gezeigte Notiz (Reiter, Systemsuche); nil = die der Auswahl
+    private var entwurf: (id: String, text: String)? // getippt, aber noch nicht gespeichert
     var sprache = Sprache.aktuell
     enum Blatt: Equatable { case projekt(neu: Bool), unterprojekte, frei }
 
     @ObservationIgnored private var waechter: DispatchSourceFileSystemObject?
     @ObservationIgnored private var uhrwerk: Timer?
     @ObservationIgnored private var meldungNr = 0
+    @ObservationIgnored private var notizUhr: Timer?
     @ObservationIgnored private var gewarnt = (tag: "", soll: false, max: false)
 
     private init() {
@@ -31,17 +34,20 @@ final class Zustand {
     }
 
     /// Ändert die Daten auf Grundlage des neuesten Stands auf der Platte. Der Rückgabetext wird als Meldung gezeigt.
-    func tu(_ f: (inout Daten) -> String?) {
+    func tu(widget: Bool = true, _ f: (inout Daten) -> String?) {
         do {
             let r = try Speicher.aendern(f)
             uebernehmen(r.daten)
             if let m = r.ergebnis { zeige(m) }
-            WidgetCenter.shared.reloadAllTimelines()
+            if widget { WidgetCenter.shared.reloadAllTimelines() }
         } catch { zeige(T("Speichern fehlgeschlagen: {f}", ["f": error.localizedDescription]), 8) }
     }
     private func uebernehmen(_ neu: Daten) {
         jetzt = jetztMs()
-        if neu != d { d = neu }
+        if neu != d {
+            if neu.auswahl != d.auswahl { notizWahl = nil }
+            d = neu; NotizSuche.abgleichen(neu)
+        }
         switch bearbeite {
         case .laufend where d.laufend == nil: bearbeite = .auswahl
         case .eintrag(let id) where !d.eintraege.contains { $0.id == id }: bearbeite = .auswahl
@@ -87,6 +93,27 @@ final class Zustand {
         return a.runModal() == .alertFirstButtonReturn
     }
     func spracheWechseln() { Sprache.setzen(sprache == .en ? .de : .en); sprache = Sprache.aktuell; WidgetCenter.shared.reloadAllTimelines() }
+
+    // MARK: Notizen
+
+    var notizId: String? { notizWahl.flatMap { d.zuordnung(notiz: $0) == nil ? nil : $0 } ?? d.notizZiel }
+    func notiz(_ id: String) -> String { entwurf?.id == id ? entwurf!.text : d.notizen[id] ?? "" }
+    func notizZeigen(_ id: String?) { notizSichern(); notizWahl = id }
+    /// Merkt den Text sofort und speichert ihn nach einer kurzen Tipppause
+    func notizSchreiben(_ id: String, _ text: String) {
+        if entwurf?.id != id { notizSichern() }
+        entwurf = (id, text)
+        notizUhr?.invalidate()
+        let t = Timer(timeInterval: 0.8, repeats: false) { _ in MainActor.assumeIsolated { Zustand.einer.notizSichern() } }
+        RunLoop.main.add(t, forMode: .common); notizUhr = t
+    }
+    func notizSichern() {
+        notizUhr?.invalidate(); notizUhr = nil
+        guard let (id, text) = entwurf else { return }
+        tu(widget: false) { d in if d.zuordnung(notiz: id) != nil { d.notizen[id] = text.isEmpty ? nil : text }; return nil }
+        // Schlug das Speichern fehl, bleibt der Entwurf stehen
+        if d.zuordnung(notiz: id) == nil || d.notizen[id] ?? "" == text { entwurf = nil }
+    }
 
     // MARK: Einträge
 
@@ -146,6 +173,7 @@ final class Zustand {
         }
     }
     func sicherungSpeichern() {
+        notizSichern()
         var kopie = d; kopie.gesichert = jetztMs()
         guard let j = try? kopie.json(lesbar: true) else { return }
         if speichern("\(T("Zeiterfassung-Sicherung"))_\(tagSchluessel(jetztMs())).json", .json, j) { tu { $0.gesichert = kopie.gesichert; return nil } }
@@ -157,7 +185,7 @@ final class Zustand {
             let neu: Daten
             do { neu = try Daten.lesen(Data(contentsOf: u)) } catch is DecodingError { throw NSError(domain: "", code: 0, userInfo: [NSLocalizedDescriptionKey: T("keine Sicherung dieser App")]) }
             guard bestaetigt(T("Sicherung mit {n} Einträgen laden? Die jetzigen Daten auf diesem Gerät werden ersetzt.", ["n": neu.eintraege.count]), T("Ersetzen")) else { return }
-            bearbeite = .auswahl
+            bearbeite = .auswahl; notizSichern(); notizWahl = nil
             tu { $0 = neu; return T("Sicherung geladen") }
         } catch { zeige(T("Laden fehlgeschlagen: {f}", ["f": error.localizedDescription]), 8) }
     }

@@ -70,6 +70,8 @@ try{const s=localStorage.getItem('zeit.sprache')||(/^de\b/i.test(navigator.langu
     <div class="kk"><b id="kkunde"></b><span id="kzeit"></span></div>
     <div class="kbar" aria-hidden="true"><i id="kfill"></i></div>
     <div class="kk"><span id="kstand"></span><span id="krest"></span></div>
+    <div id="kfristen" class="fristen" hidden></div>
+    <div id="kunter" class="fristen" hidden></div>
   </div>
   <button id="newbtn" class="up">Projekt anlegen oder bearbeiten</button>
   <svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs><linearGradient id="lq" x1="0" x2="1"><stop offset="0" stop-color="#FF9466" stop-opacity=".55"/><stop offset="1" stop-color="#FF5527" stop-opacity=".55"/></linearGradient></defs></svg>
@@ -125,7 +127,7 @@ try{const s=localStorage.getItem('zeit.sprache')||(/^de\b/i.test(navigator.langu
 </section>
 
 <footer class="mut">
-  <span>Daten bleiben nur auf diesem Gerät. <span id="version">· Version 24</span></span>
+  <span>Daten bleiben nur auf diesem Gerät. <span id="version">· Version 25</span></span>
   <span class="links"><button class="link" id="sichern">Sicherung speichern</button><button class="link" id="laden">Sicherung laden</button></span>
   <input type="file" id="ladeDatei" accept="application/json,.json" hidden>
   <span class="knoepfe"><button id="sprache" class="upS"></button><button id="theme" class="upS" aria-label="Hell- oder Dunkelmodus umschalten"></button></span>
@@ -146,7 +148,13 @@ try{const s=localStorage.getItem('zeit.sprache')||(/^de\b/i.test(navigator.langu
       <label class="fl in"><span>Leistung ab</span><input type="date" id="pvon"></label>
       <label class="fl in"><span>bis</span><input type="date" id="pbis"></label>
     </div>
-    <label class="fl in"><span>Stunden&shy;kontingent</span><input id="pkont" inputmode="decimal" autocomplete="off" enterkeyhint="done" placeholder="optional, z. B. 40"><em>h</em></label>
+    <span class="mut gt">Stundenkontingent (Stunden, optional)</span>
+    <div class="fl4">
+      <label class="fl in"><span>Gesamt</span><input id="pkont" inputmode="decimal" autocomplete="off" enterkeyhint="done" placeholder="–"></label>
+      <label class="fl in"><span>pro Tag</span><input id="pkontT" inputmode="decimal" autocomplete="off" enterkeyhint="done" placeholder="–"></label>
+      <label class="fl in"><span>pro Woche</span><input id="pkontW" inputmode="decimal" autocomplete="off" enterkeyhint="done" placeholder="–"></label>
+      <label class="fl in"><span>pro Monat</span><input id="pkontM" inputmode="decimal" autocomplete="off" enterkeyhint="done" placeholder="–"></label>
+    </div>
     <div class="pfa"><button type="button" class="link warn" id="pweg">Projekt entfernen</button><button id="pok" class="go">Anlegen</button></div>
   </form>
   <form id="addrow" class="in"><input id="addin" aria-label="Name des Unterprojekts" placeholder="Unterprojektname …" enterkeyhint="done" autocomplete="off"><button>Anlegen</button></form>

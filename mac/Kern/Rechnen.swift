@@ -5,7 +5,7 @@ let FREI = ["urlaub": "Urlaub", "krank": "krank", "feiertag": "Feiertag"]
 let HOECHST_MS: Ms = 10 * STUNDE // § 3 ArbZG: höchstens 10 h werktäglich
 let KNAPP = 0.8
 
-struct KontingentStand { var ms: Ms; var soll: Ms?; var phase: Phase
+struct KontingentStand { var art = Frist.gesamt; var ms: Ms; var soll: Ms?; var phase: Phase
     enum Phase { case vor, laufend, nach }
     var rest: Ms? { soll.map { $0 - ms } }
     var anteil: Double? { soll.map { ms / $0 } }
@@ -62,13 +62,32 @@ extension Daten {
     }
     func kontostand(_ jetzt: Ms = jetztMs()) -> Ms? { ueberstunden(jetzt: jetzt).map { $0.saldo + (konto?.start ?? 0) } }
 
-    func kontingentStand(_ p: Projekt, _ jetzt: Ms = jetztMs()) -> KontingentStand {
-        let ab = p.von.map(tagBeginn) ?? -.infinity
-        let bis = p.bis.map { plusTage(tagBeginn($0), 1) } ?? .infinity
+    /// Stand eines Kontingents: Projekt samt Unterprojekten bzw. nur Unterprojekt `u`, im Leistungszeitraum; je Tag/Woche/Monat in der laufenden Frist
+    func kontingentStand(_ p: Projekt, _ jetzt: Ms = jetztMs(), art: Frist = .gesamt, unter u: Unterprojekt? = nil) -> KontingentStand {
+        let lab = p.von.map(tagBeginn) ?? -.infinity
+        let lbis = p.bis.map { plusTage(tagBeginn($0), 1) } ?? .infinity
+        let f = frist(art, jetzt), ab = max(lab, f.von), bis = min(lbis, f.bis)
+        func passt(_ e: Zugeordnet) -> Bool { e.projektId == p.id && (u == nil || e.unterprojektId == u!.id) }
         var summe: Ms = 0
-        for e in eintraege where e.projektId == p.id && e.start >= ab && e.start < bis { summe += e.netto }
-        if let l = laufend, l.projektId == p.id, l.start < bis, jetzt > ab { summe += max(0, min(jetzt, bis) - max(l.start, ab) - l.pausen(jetzt)) }
-        return KontingentStand(ms: summe, soll: (p.kontingent ?? 0) > 0 ? p.kontingent! * STUNDE : nil, phase: jetzt < ab ? .vor : jetzt >= bis ? .nach : .laufend)
+        for e in eintraege where passt(e) && e.start >= ab && e.start < bis { summe += e.netto }
+        if let l = laufend, passt(l), l.start < bis, jetzt > ab { summe += max(0, min(jetzt, bis) - max(l.start, ab) - l.pausen(jetzt)) }
+        let h = (u?[art] ?? (u == nil ? p[art] : nil)) ?? 0
+        return KontingentStand(art: art, ms: summe, soll: h > 0 ? h * STUNDE : nil, phase: jetzt < lab ? .vor : jetzt >= lbis ? .nach : .laufend)
+    }
+    private func frist(_ art: Frist, _ jetzt: Ms) -> (von: Ms, bis: Ms) {
+        let t = mitternacht(jetzt)
+        switch art {
+        case .gesamt: return (-.infinity, .infinity)
+        case .tag: return (t, plusTage(t, 1))
+        case .woche: let mo = plusTage(t, -wochentag(t)); return (mo, plusTage(mo, 7))
+        case .monat:
+            let k = kal(), m = k.date(from: k.dateComponents([.year, .month], from: date(t)))!
+            return (ms(m), ms(k.date(byAdding: .month, value: 1, to: m)!))
+        }
+    }
+    /// Alle eingetragenen Kontingente des Projekts bzw. des Unterprojekts
+    func kontingente(_ p: Projekt, unter u: Unterprojekt? = nil, _ jetzt: Ms = jetztMs()) -> [KontingentStand] {
+        Frist.allCases.map { kontingentStand(p, jetzt, art: $0, unter: u) }.filter { $0.soll != nil }
     }
 
     /// Freie Tage zu Bereichen gleicher Art zusammengefasst, neueste zuerst

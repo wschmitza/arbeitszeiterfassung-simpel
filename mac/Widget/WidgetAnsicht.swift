@@ -2,10 +2,13 @@
 import SwiftUI
 import WidgetKit
 
-struct ZeitStand: TimelineEntry { var date: Date; var daten: Daten; var fehler = false }
+struct ZeitStand: TimelineEntry { var date: Date; var daten: Daten; var fehler = false; var thema: String? }
+
+extension ZeitStand { var schema: ColorScheme? { thema.map { $0 == "dark" ? .dark : .light } } }
 
 struct WidgetAnsicht: View {
     @Environment(\.widgetRenderingMode) private var modus
+    @Environment(\.colorScheme) private var system
     var stand: ZeitStand, gross: Bool
 
     var body: some View {
@@ -29,6 +32,7 @@ struct WidgetAnsicht: View {
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .environment(\.flach, modus != .fullColor)
+        .environment(\.colorScheme, modus == .fullColor ? stand.schema ?? system : system) // im Hintergrund färbt macOS selbst
     }
     private var jetzt: Ms { ms(stand.date) }
 

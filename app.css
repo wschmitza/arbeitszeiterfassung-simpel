@@ -206,9 +206,19 @@ footer .links{display:flex;gap:14px;justify-content:center;flex-wrap:wrap}
 .kbar{height:12px;border-radius:999px;background:var(--bg);box-shadow:inset 3px 3px 6px var(--dk),inset -3px -3px 6px var(--hl);overflow:hidden}
 .kbar i{display:block;height:100%;width:0;border-radius:999px;background:linear-gradient(90deg,var(--acc2),var(--acc));transition:width .6s cubic-bezier(.3,1.2,.4,1)}
 #kont.knapp #krest{color:var(--acc);font-weight:600}
-#kont.ueber .kbar i{background:repeating-linear-gradient(135deg,#D9480F 0 8px,var(--acc) 8px 16px)}
+#kont.ueber>.kbar i{background:repeating-linear-gradient(135deg,#D9480F 0 8px,var(--acc) 8px 16px)}
 #kont.ueber #krest,#kont .warnt{color:#D9480F;font-weight:600}
-#kont.ohne .kbar{display:none}
+#kont.ohne>.kbar{display:none}
+/* Kontingente je Tag, Woche, Monat */
+.fristen{display:grid;grid-template-columns:repeat(auto-fit,minmax(84px,1fr));gap:10px 14px;font-variant-numeric:tabular-nums}
+.fristen[hidden]{display:none}
+.fristen b{grid-column:1/-1;font-weight:600;color:var(--ink);margin-bottom:-4px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.fristen span{display:block;font-size:11px;color:var(--mut)}
+.fristen em{display:block;font-style:normal;font-weight:600;color:var(--ink);white-space:nowrap;margin-bottom:5px}
+.fristen .kbar{height:8px}
+.fristen .knapp em{color:var(--acc)}
+.fristen .ueber em{color:#D9480F}
+#kont .fristen .ueber .kbar i{background:#D9480F}
 
 /* Projekt anlegen / bearbeiten */
 #pform{display:grid;gap:10px}
@@ -222,6 +232,11 @@ footer .links{display:flex;gap:14px;justify-content:center;flex-wrap:wrap}
 .fl2 .fl{flex-direction:column;align-items:stretch;gap:0;padding:8px 16px}
 .fl2 .fl span{width:auto}
 .fl2 .fl input{padding:2px 0}
+.fl4{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;width:100%}
+.fl4 .fl{flex-direction:column;align-items:stretch;gap:0;padding:8px 6px 6px 12px;border-radius:18px;min-width:0}
+.fl4 .fl span{width:auto;font-size:11px;white-space:nowrap}
+.fl4 .fl input{padding:2px 0}
+.gt{width:100%;margin-bottom:-4px}
 .pfa{display:flex;justify-content:space-between;align-items:center;gap:10px;padding-top:4px}
 .go{border-radius:999px;padding:12px 26px;font-weight:600;background:linear-gradient(90deg,var(--acc),var(--acc2));color:#fff;box-shadow:5px 5px 11px var(--dk),-5px -5px 11px var(--hl)}
 #verwalten{display:flex;gap:14px;flex-wrap:wrap;align-items:baseline}

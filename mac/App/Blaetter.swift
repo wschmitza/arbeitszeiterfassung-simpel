@@ -31,7 +31,7 @@ private struct ProjektBlatt: View {
     var neu: Bool
     @State private var name = ""
     @State private var kunde = ""
-    @State private var kontingent = ""
+    @State private var kontingent: [Frist: String] = [:]
     @State private var von: String?
     @State private var bis: String?
     @FocusState private var fokus: Bool
@@ -48,7 +48,8 @@ private struct ProjektBlatt: View {
                 }
             }
             HStack(spacing: 10) { DatumFeld(name: T("Leistung ab"), wert: von, leerbar: true) { von = $0 }; DatumFeld(name: T("bis"), wert: bis, leerbar: true) { bis = $0 } }
-            Feld(name: T("Stundenkontingent")) { text($kontingent, T("optional, z. B. 40")) }
+            Hinweis(T("Stundenkontingent (Stunden, optional)")).padding(.bottom, -6)
+            HStack(spacing: 8) { ForEach(Frist.allCases, id: \.self) { f in Feld(name: f.jeFrist) { text(Binding(get: { kontingent[f] ?? "" }, set: { kontingent[f] = $0 }), "–") } } }
             HStack {
                 if let p { Verweis(T("Projekt entfernen"), warn: true) { entfernen(p) } }
                 Spacer()
@@ -58,7 +59,7 @@ private struct ProjektBlatt: View {
         }
         .onSubmit { speichern(p) }
         .onAppear {
-            if let p { name = p.name; kunde = z.d.kunde(p.kundeId)?.name ?? ""; von = p.von; bis = p.bis; kontingent = p.kontingent.map(zahl) ?? "" }
+            if let p { name = p.name; kunde = z.d.kunde(p.kundeId)?.name ?? ""; von = p.von; bis = p.bis; for f in Frist.allCases { kontingent[f] = p[f].map(zahl) } }
             DispatchQueue.main.async { fokus = true }
         }
     }
@@ -66,9 +67,9 @@ private struct ProjektBlatt: View {
         TextField("", text: t, prompt: Text(platzhalter).foregroundStyle(Color.mut.opacity(0.7))).textFieldStyle(.plain).font(.geist(14, .mittel)).foregroundStyle(Color.ink)
     }
     private func speichern(_ alt: Projekt?) {
-        let n = name.trimmingCharacters(in: .whitespaces), k = kunde.trimmingCharacters(in: .whitespaces), kt = kontingent.trimmingCharacters(in: .whitespaces), stunden = zahlLesen(kt)
+        let n = name.trimmingCharacters(in: .whitespaces), k = kunde.trimmingCharacters(in: .whitespaces), kt = kontingent.mapValues { $0.trimmingCharacters(in: .whitespaces) }.filter { !$0.value.isEmpty }
         if n.isEmpty { return z.zeige(T("Bitte einen Projektnamen eingeben")) }
-        if !kt.isEmpty, (stunden ?? 0) <= 0 { return z.zeige(T("Kontingent bitte als Zahl in Stunden, z. B. 40 oder 37,5")) }
+        if kt.values.contains(where: { (zahlLesen($0) ?? 0) <= 0 }) { return z.zeige(T("Kontingent bitte als Zahl in Stunden, z. B. 40 oder 37,5")) }
         if let von, let bis, von > bis { return z.zeige(T("Leistungszeitraum: Beginn liegt nach dem Ende")) }
         if z.d.projekte.contains(where: { $0.id != alt?.id && $0.name.lowercased() == n.lowercased() }) { return z.zeige(T("Projekt „{n}“ gibt es schon", ["n": n])) }
         z.tu { d in
@@ -77,7 +78,8 @@ private struct ProjektBlatt: View {
                 kundeId = d.kunden.first { $0.name.lowercased() == k.lowercased() }?.id
                 if kundeId == nil { let neuer = Kunde(id: neueId(), name: k); d.kunden.append(neuer); kundeId = neuer.id }
             }
-            let p = Projekt(id: alt?.id ?? neueId(), kundeId: kundeId, name: n, von: von, bis: bis, kontingent: stunden)
+            var p = Projekt(id: alt?.id ?? neueId(), kundeId: kundeId, name: n, von: von, bis: bis)
+            for (f, t) in kt { p[f] = zahlLesen(t) }
             if let i = d.projekte.firstIndex(where: { $0.id == p.id }) { d.projekte[i] = p; d.kundenAufraeumen(); return T("„{n}“ gespeichert", ["n": n]) }
             d.projekte.append(p); d.kundenAufraeumen()
             d.waehle(.projekt, p.id)
@@ -87,15 +89,20 @@ private struct ProjektBlatt: View {
     }
     private func entfernen(_ p: Projekt) {
         if z.d.benutzt(projekt: p.id) { return z.zeige(T("„{n}“ hat erfasste Zeiten – nur ändern möglich", ["n": p.name])) }
-        guard z.bestaetigt(T(z.d.unterprojekteVon(p.id).isEmpty ? "„{n}“ entfernen?" : "„{n}“ samt Unterprojekten entfernen?", ["n": p.name]), T("Entfernen")) else { return }
+        guard z.bestaetigt(T(z.d.unterprojekteVon(p.id).isEmpty ? "„{n}“ entfernen?" : "„{n}“ samt Unterprojekten entfernen?", ["n": p.name]) + notizHinweis([p.id] + z.d.unterprojekteVon(p.id).map(\.id)), T("Entfernen")) else { return }
         z.tu { $0.entfernen(projekt: p.id); return T("„{n}“ entfernt", ["n": p.name]) }
         z.blatt = nil
     }
 }
 
+@MainActor private func notizHinweis(_ ids: [String]) -> String {
+    ids.contains { Zustand.einer.d.notizen[$0] != nil } ? " " + T("Die Notizen dazu werden mit gelöscht.") : ""
+}
+
 private struct UnterprojektBlatt: View {
     @Environment(Zustand.self) private var z
     @State private var neu = ""
+    @State private var offen: String? // Unterprojekt mit aufgeklappten Kontingenten
     @FocusState private var fokus: Bool
     var body: some View {
         let p = z.d.projekt(z.d.auswahl.projektId), liste = z.d.unterprojekteVon(p?.id)
@@ -106,17 +113,24 @@ private struct UnterprojektBlatt: View {
             Kapsel(T("Anlegen"), hervor: true, tu: anlegen)
         }.onAppear { DispatchQueue.main.async { fokus = true } }
         if !liste.isEmpty {
-            Hinweis(T("Zum Umbenennen in den Namen klicken."))
+            Hinweis(T("Zum Umbenennen in den Namen klicken. Die Uhr öffnet das Stundenkontingent."))
             ScrollView {
                 VStack(spacing: 8) {
                     ForEach(liste) { u in
                         HStack {
                             Eingabe(wert: u.name) { umbenennen(u, $0) }
+                            let hat = Frist.allCases.contains { u[$0] != nil }
+                            Button { offen = offen == u.id ? nil : u.id } label: { RundSymbol(symbol: hat ? "clock.fill" : "clock", groesse: 26) }.buttonStyle(.tasten).help(T("Stundenkontingent")).accessibilityLabel(T("Stundenkontingent") + ": " + u.name)
                             Button { entfernen(u) } label: { RundSymbol(symbol: "xmark", groesse: 26) }.buttonStyle(.tasten).accessibilityLabel(T("„{n}“ entfernen?", ["n": u.name]))
                         }.padding(.leading, 14).padding(.trailing, 7).frame(height: 38).eingelassen(Capsule(), 3)
+                        if offen == u.id {
+                            HStack(spacing: 8) {
+                                ForEach(Frist.allCases, id: \.self) { f in Feld(name: f.jeFrist) { Eingabe(wert: u[f].map(zahl) ?? "", platzhalter: "–") { kontingent(u, f, $0) } } }
+                            }.padding(.bottom, 4)
+                        }
                     }
                 }.padding(2)
-            }.frame(maxHeight: 220).fixedSize(horizontal: false, vertical: true)
+            }.frame(maxHeight: 260).fixedSize(horizontal: false, vertical: true)
         }
         HStack { Spacer(); Kapsel(T("Fertig")) { NSApp.keyWindow?.makeFirstResponder(nil); z.blatt = nil } }
     }
@@ -139,9 +153,15 @@ private struct UnterprojektBlatt: View {
         z.tu { d in if let i = d.unterprojekte.firstIndex(where: { $0.id == u.id }) { d.unterprojekte[i].name = n }; return nil }
         return true
     }
+    private func kontingent(_ u: Unterprojekt, _ f: Frist, _ text: String) -> Bool {
+        let leer = text.trimmingCharacters(in: .whitespaces).isEmpty, h = zahlLesen(text)
+        guard leer || (h ?? 0) > 0 else { z.zeige(T("Kontingent bitte als Zahl in Stunden, z. B. 40 oder 37,5")); return false }
+        z.tu { d in if let i = d.unterprojekte.firstIndex(where: { $0.id == u.id }) { d.unterprojekte[i][f] = leer ? nil : h }; return nil }
+        return true
+    }
     private func entfernen(_ u: Unterprojekt) {
         if z.d.benutzt(unterprojekt: u.id) { return z.zeige(T("„{n}“ hat erfasste Zeiten – nur ändern möglich", ["n": u.name])) }
-        guard z.bestaetigt(T("„{n}“ entfernen?", ["n": u.name]), T("Entfernen")) else { return }
+        guard z.bestaetigt(T("„{n}“ entfernen?", ["n": u.name]) + notizHinweis([u.id]), T("Entfernen")) else { return }
         z.tu { $0.entfernen(unterprojekt: u.id); return T("„{n}“ entfernt", ["n": u.name]) }
     }
 }

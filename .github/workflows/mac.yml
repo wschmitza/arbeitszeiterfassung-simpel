@@ -71,18 +71,33 @@ jobs:
             defaults write io.github.wschmitza.zeiterfassung zeit.theme $S
             open /Applications/Zeiterfassung.app; sleep 8; foto app-$S
             if [ $S = light ]; then
-              klick 800,322; foto bearbeiten; esc; foto nach-esc; esc; foto nach-esc2
+              klick 800,372; foto bearbeiten; esc
+              # Notizen: Befehl tippen, Liste fortsetzen, abhaken
+              klick 760,745; cliclick kd:cmd kp:arrow-down ku:cmd; cliclick kp:return t:/; foto notiz-befehle
+              cliclick t:to-do; cliclick kp:space; cliclick t:Angebot; cliclick kp:return; cliclick t:Rechnung; foto notiz-aufgaben; sleep 2
+              node -e 'const n=JSON.parse(require("fs").readFileSync(process.argv[1])).notizen;console.log(JSON.stringify(n))' "$O/daten.json"
               klick 376,630; foto projekt; esc
               klick 1143,696; foto frei; esc
               klick 340,482; foto auswahl; esc
             fi
             leiste; klick 1234,346; foto pomodoro-$S
+            # Muss sichtbar bleiben, wenn eine andere App vorn ist oder der Schreibtisch angeklickt wird
+            [ $S = light ] && { open -a TextEdit; sleep 4; klick 60,700; foto pomodoro-andere-app; osascript -e 'tell application "TextEdit" to quit' || true; }
             [ $S = light ] && { klick 1339,65; foto pomodoro-einstellungen; }
             pgrep -x Zeiterfassung || echo "::error::App läuft nicht"
             pkill -x Zeiterfassung; sleep 1
           done
+          defaults write io.github.wschmitza.zeiterfassung zeit.theme light; open /Applications/Zeiterfassung.app; sleep 5
+          test "$(cat "$O/thema")" = light || echo "::error::Hell/Dunkel nicht an das Widget weitergegeben"
+          cliclick kd:cmd kp:space ku:cmd; sleep 2; cliclick t:Vorstellung; sleep 6; foto spotlight; cliclick kp:return; sleep 3; foto spotlight-geoeffnet
+          log show --last 10m --info --predicate 'subsystem == "io.github.wschmitza.zeiterfassung"' | tail -20
           pluginkit -m -v -p com.apple.widgetkit-extension | grep zeiterfassung
           ls ~/Library/Logs/DiagnosticReports | grep -i zeit || echo "keine Abstürze"
+      - name: Bilder ins Protokoll
+        if: always()
+        run: |
+          cd "$RUNNER_TEMP/bilder"
+          for f in *.png; do sips -s format jpeg -s formatOptions 60 "$f" --out "/tmp/$f.jpg" >/dev/null; echo "BILD $f"; base64 -b 160 -i "/tmp/$f.jpg"; echo "ENDE $f"; done
       - uses: actions/upload-artifact@v4
         if: always()
         with: { name: app-bilder, path: "${{ runner.temp }}/bilder" }

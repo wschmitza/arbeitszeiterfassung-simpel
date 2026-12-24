@@ -17,13 +17,15 @@ const EN = {
   // Auswahl und Projektdaten
   'Zuordnung': 'Assignment', 'Projekt': 'Project', 'Unterprojekt': 'Subproject', 'Nächstes Projekt': 'Next project', 'Nächstes Unterprojekt': 'Next subproject',
   'zuerst Projekt': 'project first', 'antippen zum Anlegen': 'tap to create', '– keins –': '– none –', '– wählen –': '– choose –', '– ohne –': '– none –',
-  '· noch {d} h': '· {d} h left', '· {d} h drüber': '· {d} h over', '· {d} h heute': '· {d} h today',
+  '· noch {d} h': '· {d} h left', '· {d} h drüber': '· {d} h over', '· {d} h heute': '· {d} h today', 'heute': 'today', 'diese Woche': 'this week', 'diesen Monat': 'this month',
   'keine Auswahl': 'nothing selected', ', antippen für nächstes': ', tap for next', 'nicht zugeordnet': 'unassigned',
   'Projektdaten bearbeiten': 'Edit project details', 'Projekt anlegen oder bearbeiten': 'Create or edit a project',
   'Stundenkontingent': 'Hour budget', 'Leistungszeitraum': 'Project period', 'ab {d}': 'from {d}', 'bis {d}': 'until {d}',
   'Leistungszeitraum endete {d}': 'Period ended {d}', 'Leistungszeitraum ab {d}': 'Period starts {d}',
   '{a} von {b} h': '{a} of {b} h', 'noch {d} h · {p} %': '{d} h left · {p}%', '{d} h über Kontingent': '{d} h over budget',
   '{d} h erfasst': '{d} h tracked', '{d} h erfasst im Zeitraum': '{d} h tracked in period', 'kein Kontingent': 'no budget',
+  'Gesamt': 'Total', 'Woche': 'Week', 'Monat': 'Month', 'pro Tag': 'per day', 'pro Woche': 'per week', 'pro Monat': 'per month',
+  'Stundenkontingent (Stunden, optional)': 'Hour budget (hours, optional)', 'Die Notizen dazu werden mit gelöscht.': 'Its notes will be deleted too.',
 
   // Eintrag bearbeiten, nachtragen, Heute
   'Fertig': 'Done', 'am': 'on', 'von': 'from', 'bis': 'to', 'Min.': 'min', 'Eintrag löschen': 'Delete entry',

@@ -1,14 +1,9 @@
 // Pomodoro: Symbol mit Restzeit in der Menüleiste, Zifferblatt und Bedienung im Aufklappfenster.
 import SwiftUI
 
-struct PomodoroLeiste: View {
-    @Environment(PomodoroZustand.self) private var z
-    var body: some View {
-        Image(nsImage: Self.ring(z.p.angefangen ? z.p.anteil(z.jetzt) : 0, pause: z.p.phase != .fokus))
-        if z.p.angefangen { Text(z.restText).monospacedDigit() }
-    }
+enum PomodoroLeiste {
     /// Kleines Zifferblatt als einfarbiges Menüleisten-Symbol; in der Pause mit Punkt in der Mitte
-    private static func ring(_ anteil: Double, pause: Bool) -> NSImage {
+    static func ring(_ anteil: Double, pause: Bool) -> NSImage {
         let bild = NSImage(size: NSSize(width: 18, height: 18), flipped: false) { _ in
             let m = NSPoint(x: 9, y: 9)
             let kreis = NSBezierPath(ovalIn: NSRect(x: 2, y: 2, width: 14, height: 14)); kreis.lineWidth = 1.6
@@ -28,7 +23,6 @@ struct PomodoroLeiste: View {
 
 struct PomodoroAnsicht: View {
     @Environment(PomodoroZustand.self) private var z
-    @Environment(\.openWindow) private var oeffnen
     @State private var einstellungen = false
 
     var body: some View {
@@ -43,7 +37,7 @@ struct PomodoroAnsicht: View {
             }
             if einstellungen { regler } else { timer }
             HStack {
-                Verweis(T("Zeiterfassung öffnen")) { oeffnen(id: "haupt"); NSApp.activate(ignoringOtherApps: true) }
+                Verweis(T("Zeiterfassung öffnen")) { Fenster.oeffnen() }
                 Spacer()
                 Verweis(T("App beenden")) { NSApp.terminate(nil) }
             }

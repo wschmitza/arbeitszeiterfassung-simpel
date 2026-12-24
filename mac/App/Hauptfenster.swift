@@ -8,7 +8,7 @@ struct Hauptfenster: View {
             Kopf()
             HStack(alignment: .top, spacing: 26) {
                 VStack(spacing: 18) { UhrMitPause(); Auswahlbalken(); Spacer(minLength: 0) }.frame(width: 340)
-                VStack(spacing: 22) { Kontingent(); Heute() }.frame(maxWidth: .infinity)
+                VStack(spacing: 22) { Kontingent(); Mitte() }.frame(maxWidth: .infinity)
                 VStack(spacing: 22) { Auswertungskarte(); Sollkarte(); Spacer(minLength: 0) }.frame(width: 322)
             }
             Fuss()
@@ -103,7 +103,7 @@ private struct Balken: View {
         HStack(spacing: 10) {
             Button { if ebene == .projekt && z.d.projekte.isEmpty { z.blatt = .projekt(neu: true) } else { offen = true } } label: {
                 VStack(alignment: .leading, spacing: 0) {
-                    HStack(spacing: 6) { Text(ebene == .projekt ? T("Projekt") : T("Unterprojekt")); Text(stand.text).monospacedDigit() }.font(.geist(11)).foregroundStyle(Color.mut)
+                    HStack(spacing: 6) { Text(ebene == .projekt ? T("Projekt") : T("Unterprojekt")); Text(stand.text).monospacedDigit().lineLimit(1) }.font(.geist(11)).foregroundStyle(Color.mut)
                     Text(name ?? leer(gesperrt)).font(.geist(17, name == nil ? .mittel : .halbfett)).foregroundStyle(name == nil ? Color.mut : Color.ink).lineLimit(1)
                 }
                 .padding(.horizontal, 20).frame(maxWidth: .infinity, minHeight: 54, alignment: .leading)
@@ -123,8 +123,11 @@ private struct Balken: View {
     }
     private func info(_ p: Projekt?, _ name: String?) -> (text: String, anteil: Double) {
         guard let p, name != nil else { return ("", 0) }
-        if ebene == .projekt { let s = z.d.kontingentStand(p, z.jetzt); if let r = s.rest { return (r >= 0 ? T("· noch {d} h", ["d": dauer(r)]) : T("· {d} h drüber", ["d": dauer(-r)]), s.anteil!) } }
         let a = z.d.auswahl
+        // Mit Kontingent zählt das knappste
+        if let s = z.d.kontingente(p, unter: ebene == .projekt ? nil : z.d.unterprojekt(a.unterprojektId), z.jetzt).min(by: { $0.rest! < $1.rest! }), let r = s.rest {
+            return ((r >= 0 ? T("· noch {d} h", ["d": dauer(r)]) : T("· {d} h drüber", ["d": dauer(-r)])) + s.art.inWorten, s.anteil!)
+        }
         let t = z.d.heuteMs(z.jetzt) { $0.projektId == a.projektId && (ebene == .projekt || $0.unterprojektId == a.unterprojektId) }
         let soll = z.d.sollAm(z.jetzt) ?? 0
         return (t >= MINUTE ? T("· {d} h heute", ["d": dauer(t)]) : "", t / (soll > 0 ? soll : 8 * STUNDE))
@@ -164,12 +167,14 @@ struct Auswahlliste: View {
 private struct Kontingent: View {
     @Environment(Zustand.self) private var z
     var body: some View {
-        if let p = z.d.projekt(z.d.auswahl.projektId), p.kundeId != nil || p.von != nil || p.bis != nil || p.kontingent != nil {
+        let p = z.d.projekt(z.d.auswahl.projektId), u = z.d.unterprojekt(z.d.auswahl.unterprojektId)
+        let fristen = p.map { z.d.kontingente($0, z.jetzt).filter { $0.art != .gesamt } } ?? [], unter = u == nil ? [] : z.d.kontingente(p!, unter: u, z.jetzt)
+        if let p, p.kundeId != nil || p.von != nil || p.bis != nil || p.kontingent != nil || !fristen.isEmpty || !unter.isEmpty {
             let s = z.d.kontingentStand(p, z.jetzt), ueber = (s.rest ?? 0) < 0
             Button { z.blatt = .projekt(neu: false) } label: {
                 VStack(spacing: 9) {
                     HStack {
-                        Text(z.d.kunde(p.kundeId)?.name ?? (p.kontingent != nil ? T("Stundenkontingent") : T("Leistungszeitraum"))).font(.geist(13, .halbfett)).foregroundStyle(Color.ink).lineLimit(1)
+                        Text(z.d.kunde(p.kundeId)?.name ?? (p.kontingent != nil || (p.von == nil && p.bis == nil) ? T("Stundenkontingent") : T("Leistungszeitraum"))).font(.geist(13, .halbfett)).foregroundStyle(Color.ink).lineLimit(1)
                         Spacer()
                         Text(zeitraum(p, s)).foregroundStyle(s.phase == .laufend ? Color.mut : Color.warn)
                     }
@@ -179,11 +184,28 @@ private struct Kontingent: View {
                     HStack {
                         Text(s.soll.map { T("{a} von {b} h", ["a": dauer(s.ms), "b": dauer($0)]) } ?? T(p.von != nil || p.bis != nil ? "{d} h erfasst im Zeitraum" : "{d} h erfasst", ["d": dauer(s.ms)])).font(.geist(13, .halbfett)).foregroundStyle(Color.ink)
                         Spacer()
-                        Text(s.rest.map { $0 >= 0 ? T("noch {d} h · {p} %", ["d": dauer($0), "p": Int((s.anteil! * 100).rounded())]) : T("{d} h über Kontingent", ["d": dauer(-$0)]) } ?? T("kein Kontingent"))
+                        Text(s.rest.map { $0 >= 0 ? T("noch {d} h · {p} %", ["d": dauer($0), "p": Int((s.anteil! * 100).rounded())]) : T("{d} h über Kontingent", ["d": dauer(-$0)]) } ?? (fristen.isEmpty && unter.isEmpty ? T("kein Kontingent") : ""))
                             .foregroundStyle(ueber ? Color.warn : (s.anteil ?? 0) >= KNAPP ? Color.acc : Color.mut)
+                    }
+                    if !fristen.isEmpty { reihe(fristen) }
+                    if let u, !unter.isEmpty {
+                        VStack(alignment: .leading, spacing: 5) { Text(T("Unterprojekt") + " · " + u.name).font(.geist(12, .halbfett)).foregroundStyle(Color.ink).lineLimit(1); reihe(unter) }.padding(.top, 2)
                     }
                 }.font(.geist(13)).monospacedDigit().padding(.horizontal, 20).padding(.vertical, 14).eingelassen(rund(26), 5)
             }.buttonStyle(.tasten).help(T("Projektdaten bearbeiten"))
+        }
+    }
+    /// Kontingente je Frist als kleine Balken nebeneinander
+    private func reihe(_ liste: [KontingentStand]) -> some View {
+        LazyVGrid(columns: [GridItem(.adaptive(minimum: 82), spacing: 14)], alignment: .leading, spacing: 8) {
+            ForEach(liste, id: \.art) { s in
+                let a = s.anteil!, farbe = a > 1 ? Color.warn : a >= KNAPP ? Color.acc : Color.ink
+                VStack(alignment: .leading, spacing: 3) {
+                    Text(s.art.kurz).font(.geist(11)).foregroundStyle(Color.mut)
+                    Text("\(dauer(s.ms)) / \(dauer(s.soll!))").font(.geist(12, .halbfett)).foregroundStyle(farbe).lineLimit(1).minimumScaleFactor(0.8)
+                    GeometryReader { g in Capsule().fill(a > 1 ? AnyShapeStyle(Color.warn) : AnyShapeStyle(AKZENT)).frame(width: max(8, g.size.width * min(1, a))) }.frame(height: 8).eingelassen(Capsule(), 2)
+                }.accessibilityElement(children: .combine)
+            }
         }
     }
     private func zeitraum(_ p: Projekt, _ s: KontingentStand) -> String {
@@ -191,6 +213,24 @@ private struct Kontingent: View {
         if s.phase == .vor { return T("Leistungszeitraum ab {d}", ["d": datumKurz(p.von!)]) }
         if let v = p.von, let b = p.bis { return "\(datumKurz(v)) – \(datumKurz(b))" }
         return p.von.map { T("ab {d}", ["d": datumKurz($0)]) } ?? p.bis.map { T("bis {d}", ["d": datumKurz($0)]) } ?? ""
+    }
+}
+
+extension Frist {
+    var kurz: String { switch self { case .gesamt: return T("Gesamt"); case .tag: return T("Heute"); case .woche: return T("Woche"); case .monat: return T("Monat") } }
+    var inWorten: String { switch self { case .gesamt: return ""; case .tag: return " " + T("heute"); case .woche: return " " + T("diese Woche"); case .monat: return " " + T("diesen Monat") } }
+    var jeFrist: String { switch self { case .gesamt: return T("Gesamt"); case .tag: return T("pro Tag"); case .woche: return T("pro Woche"); case .monat: return T("pro Monat") } }
+}
+
+/// Oben die Zeiten von heute, unten die Notizen zum gewählten Projekt bzw. Unterprojekt
+private struct Mitte: View {
+    @Environment(Zustand.self) private var z
+    var body: some View {
+        VStack(spacing: 12) {
+            Heute()
+            Rectangle().fill(Color.line.opacity(0.35)).frame(height: 1)
+            Notizen().frame(maxHeight: z.bearbeite == .auswahl ? .infinity : 120) // beim Bearbeiten eines Eintrags mehr Platz oben
+        }.padding(18).frame(maxWidth: .infinity, maxHeight: .infinity).erhaben(rund(30))
     }
 }
 
@@ -226,7 +266,7 @@ private struct Heute: View {
                 }.scrollIndicators(.automatic)
             }
         }
-        .padding(18).frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading).erhaben(rund(30))
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
     }
     private var kennung: String { if case .eintrag(let id) = z.bearbeite { return id }; return "laufend" }
     /// Mit geschützten Leerzeichen, damit nur vor dem Punkt umbrochen wird
