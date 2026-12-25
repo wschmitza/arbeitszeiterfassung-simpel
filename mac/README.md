@@ -16,7 +16,8 @@ Native App (SwiftUI, ab macOS 14) in drei Teilen, im selben Design wie die iPhon
    Apple-Entwicklerkonto signiert). **Fertig** wählen, dann **Systemeinstellungen → Datenschutz & Sicherheit**, dort
    ganz unten **Dennoch öffnen**.
 3. Widget: Rechtsklick auf den Schreibtisch → **Widgets bearbeiten** → „Zeitgeld“ auf den Schreibtisch ziehen.
-4. Daten vom iPhone übernehmen: dort **Sicherung speichern** und per AirDrop an den Mac, hier **Sicherung laden**.
+4. Mit dem iPhone verbinden: unten **Mit iPhone abgleichen** → **iPhone koppeln**, dann am iPhone in der App ganz unten
+   **Mit dem Mac abgleichen** → **Code scannen**. Die Daten beider Geräte werden zusammengeführt.
 
 ## Bedienung
 
@@ -40,7 +41,9 @@ sie bleiben in den Daten erhalten.
 `~/Library/Application Support/Zeiterfassung/daten.json`, dasselbe JSON-Format wie die Sicherung der iPhone-App. App und Widget
 ändern die Datei nur unter einer Sperre. Daneben liegen `sprache` und `thema` (Hell/Dunkel), damit das Widget der App folgt. Eine unlesbare Datei wird beiseitegelegt, nie überschrieben.
 
-**Noch offen: Abgleich mit dem iPhone.** Vorbereitet sind gleiches Format und gleiche Kennungen; Mac und iPhone haben bis dahin getrennte Daten.
+**Abgleich mit dem iPhone:** Kurz nach jeder Änderung und sonst alle 30 Sekunden, solange die App läuft (auch mit geschlossenem Fenster).
+Änderungen im Widget gehen mit, sobald die App läuft. Regeln und Schutz: [abgleich/README.md](../abgleich/README.md). Der Schlüssel liegt in
+`abgleich.json` neben den Daten.
 
 ## Entwickeln
 

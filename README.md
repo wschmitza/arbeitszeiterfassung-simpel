@@ -25,6 +25,7 @@ Gemerkte Orte (z. B. das Büro) starten die Zeit bei Ankunft und stoppen sie bei
 | Vergessen zu starten | „+ Zeit nachtragen“, dann Datum und Zeiten einstellen. Überschneidungen werden angezeigt. |
 | Auswertung | Woche, Monat oder Leistungszeitraum des gewählten Projekts (nur dessen Einträge) als PDF, Markdown oder CSV, mit Stand der Kontingente; auf dem iPhone über das Teilen-Menü (Dateien, Mail …). |
 | Sicherung | Am Seitenende als JSON-Datei speichern bzw. laden. Wird nach 14 Tagen ohne Sicherung orange. |
+| Abgleich mit dem Mac | Am Seitenende „Mit dem Mac abgleichen“, Code vom Mac scannen. Danach von selbst, solange die App offen ist; ohne Netz wird später nachgeholt. |
 | Hell/Dunkel | Folgt dem iPhone; der runde Knopf am Seitenende legt es fest. |
 
 ## Automatisch per Ort
@@ -40,7 +41,8 @@ oder angepinnter Tab). Ohne Automatik ist das Home-Bildschirm-Symbol die schöne
 
 ## Daten
 
-- Nur auf dem Gerät (localStorage), nichts verlässt das iPhone. Regelmäßig „Sicherung speichern“ nutzen.
+- Auf dem Gerät (localStorage). Ohne Abgleich verlässt nichts das iPhone; mit Abgleich gehen die Daten verschlüsselt über einen eigenen
+  kleinen Dienst, den Schlüssel haben nur die Geräte (siehe [abgleich/README.md](abgleich/README.md)). Regelmäßig „Sicherung speichern“ nutzen.
 - Modell (verschlankt aus `wschmitza/arbeitszeiterfassung`): `projekte` (→ `kundeId` optional, `von`/`bis` Leistungszeitraum,
   `kontingent`, `kontingentTag`, `kontingentWoche`, `kontingentMonat` in Stunden, ebenso am Unterprojekt), `notizen` (Text je Projekt- oder Unterprojekt-ID, bearbeitet nur in der Mac-App), `kunden` (nur Namen, am Projekt angegeben), `unterprojekte` (→ `projektId`), `eintraege` (Beginn/Ende in ms, Zuordnung darf leer sein), `orte`, `laufend`.
 - Einträge hängen an `projektId`/`unterprojektId`; der Kunde ergibt sich aus dem Projekt. Ältere Daten mit
@@ -59,8 +61,8 @@ Danach ist die App nach ein bis zwei Minuten unter der Adresse oben erreichbar; 
 
 ## Aufbau
 
-Kein Build-Schritt. `index.html`, `app.css`, `js/` (app, daten, export, format), `sw.js` (offline),
-`manifest.webmanifest`, `icons/`, `vendor/` (jsPDF 4.2.1 + jspdf-autotable 5.0.9, MIT, nur für PDF, wird bei Bedarf geladen).
+Kein Build-Schritt. `index.html`, `app.css`, `js/` (app, daten, export, format, sprache, abgleich, zusammen), `abgleich/` (Dienst für den Abgleich), `sw.js` (offline),
+`manifest.webmanifest`, `icons/`, `vendor/` (jsPDF 4.2.1 + jspdf-autotable 5.0.9, MIT, nur für PDF, wird bei Bedarf geladen; jsQR 1.4.0, Apache-2.0, zum Scannen beim Koppeln).
 `mockup/` ist das ursprüngliche Klick-Mockup.
 
 Lokal testen: `python3 -m http.server` im Repo, dann http://localhost:8000 öffnen.
