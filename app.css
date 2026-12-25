@@ -176,14 +176,14 @@ footer{text-align:center;display:grid;gap:18px;justify-items:center}
 .leer{color:var(--mut);font-size:14px;padding:8px 6px}
 
 /* Kurzbefehl-Hilfe */
-#hilfe{position:fixed;left:50%;bottom:0;width:min(460px,100%);transform:translate(-50%,105%);visibility:hidden;transition:transform .4s cubic-bezier(.3,1.2,.4,1),visibility .4s;border-radius:36px 36px 0 0;padding:22px 18px calc(24px + env(safe-area-inset-bottom));z-index:6;display:grid;gap:12px;max-height:85vh;overflow:auto;font-size:14px}
-body.hilfe #veil{opacity:1;pointer-events:auto}body.hilfe #hilfe{transform:translate(-50%,0);visibility:visible}
+#hilfe,#abgl{position:fixed;left:50%;bottom:0;width:min(460px,100%);transform:translate(-50%,105%);visibility:hidden;transition:transform .4s cubic-bezier(.3,1.2,.4,1),visibility .4s;border-radius:36px 36px 0 0;padding:22px 18px calc(24px + env(safe-area-inset-bottom));z-index:6;display:grid;gap:12px;max-height:85vh;overflow:auto;font-size:14px}
+body:is(.hilfe,.abgl) #veil{opacity:1;pointer-events:auto}body.hilfe #hilfe,body.abgl #abgl{transform:translate(-50%,0);visibility:visible}
 /* Griff oben am Blatt: nach unten wischen schließt */
 /* Griffzone oben (ganze Breite, 64 px hoch): touch-action:none, damit iOS die Geste nicht als Scrollen nimmt */
 .griff{position:absolute;top:0;left:0;right:0;height:64px;touch-action:none;z-index:2;cursor:grab}
 .griff::before{content:'';position:absolute;top:9px;left:50%;width:40px;height:5px;margin-left:-20px;border-radius:3px;background:var(--mut);opacity:.35}
-#sheet,#hilfe{overscroll-behavior:contain}
-#sheet.zieht,#hilfe.zieht{transition:none}
+#sheet,#hilfe,#abgl{overscroll-behavior:contain}
+#sheet.zieht,#hilfe.zieht,#abgl.zieht{transition:none}
 #hilfe ol{margin:0;padding-left:20px;display:grid;gap:6px}
 .urlrow{display:flex;gap:8px;align-items:center;border-radius:999px;padding:6px 6px 6px 16px}
 .urlrow code{flex:1;font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -245,3 +245,15 @@ footer .links{display:flex;gap:14px;justify-content:center;flex-wrap:wrap}
 input[type=date]{position:relative}
 input[type=date]::-webkit-calendar-picker-indicator{position:absolute;inset:0;width:auto;height:auto;margin:0;padding:0;opacity:0}
 @media (max-width:350px){.freiart{flex-wrap:wrap}.freiart .seg{flex:1 0 100%}.freiart .go{margin-left:auto}}
+
+/* Abgleich mit dem Mac */
+#aneu,#agekoppelt{display:grid;gap:14px;justify-items:center}
+#aneu[hidden],#agekoppelt[hidden]{display:none}
+#abgl p{margin:0;justify-self:stretch}
+#astand{font-weight:600}
+#aform{width:100%;box-sizing:border-box}
+#acode{flex:1;min-width:0;background:transparent;outline:none;font-size:16px;color:var(--ink)}
+#akamera{position:relative;width:min(280px,100%);aspect-ratio:1;border-radius:30px;overflow:hidden;box-shadow:5px 5px 11px var(--dk),-5px -5px 11px var(--hl)}
+#akamera[hidden]{display:none}
+#avideo{width:100%;height:100%;object-fit:cover;display:block}
+#agekoppelt .link{padding:10px}
