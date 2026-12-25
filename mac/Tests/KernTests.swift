@@ -106,6 +106,51 @@ final class KernTests: XCTestCase {
         p = Pomodoro(); p.weiter(t, fertig: false, starten: false); XCTAssertEqual(p.erledigt, 0, "übersprungen zählt nicht")
     }
 
+    /// Zusammenführen wie js/zusammen.js, Verschlüsselung wie js/abgleich.js (Prüfwerte aus werkzeuge/abgleich.mjs)
+    struct AbgleichFaelle: Decodable { struct Fall: Decodable { var b: Satz?; var l: Satz; var r: Satz; var fern: Bool; var aus: Satz }
+        var geheim: String; var id: String; var zugang: String; var block: Data; var faelle: [Fall] }
+    func abgleichFaelle() throws -> AbgleichFaelle { try JSONDecoder().decode(AbgleichFaelle.self, from: Data(contentsOf: buendel.url(forResource: "abgleich", withExtension: "json")!)) }
+
+    func testZusammenfuehren() throws {
+        let a = try abgleichFaelle()
+        XCTAssertGreaterThan(a.faelle.count, 100)
+        for (i, f) in a.faelle.enumerated() {
+            let l = f.b == nil ? Zusammen.namenAngleichen(f.l, f.r) : f.l
+            let m = Zusammen.fuehren(f.b, l, f.r, notizenFern: f.fern)
+            for k in Set(m.keys).union(f.aus.keys) { XCTAssertEqual(m[k], f.aus[k], "Fall \(i), \(k)") }
+            // Durch das Datenmodell des Macs geht nichts verloren
+            var da = try Daten().mit(nutzlast: f.aus); if f.aus["konto"] == nil { da.konto = nil }
+            XCTAssertEqual(try da.nutzlast(), f.aus, "Fall \(i)")
+        }
+    }
+
+    /// Ein in JavaScript verschlüsselter Block lässt sich hier lesen (und zurück)
+    func testVerschluesselung() throws {
+        let a = try abgleichFaelle(), k = try Abgleich.Schluessel(a.geheim)
+        XCTAssertEqual(k.id, a.id); XCTAssertEqual(k.zugang, a.zugang)
+        XCTAssertEqual(try k.auspacken(a.block), a.faelle[0].aus)
+        XCTAssertEqual(try k.auspacken(k.packen(a.faelle[1].aus)), a.faelle[1].aus)
+        XCTAssertThrowsError(try Abgleich.Schluessel(AbgleichStand.neu().geheim).auspacken(a.block), "fremder Schlüssel")
+        XCTAssertEqual(AbgleichStand.neu().geheim.count, 43)
+    }
+
+    /// Zwei gedachte Geräte über den echten Dienst; das Postfach wird am Ende gelöscht
+    func testAbgleichUeberDienst() async throws {
+        try XCTSkipIf(ProcessInfo.processInfo.environment["ZEIT_ORDNER"] == nil)
+        final class Geraet { var d: Daten, s: AbgleichStand; init(_ d: Daten, _ s: AbgleichStand) { self.d = d; self.s = s }
+            func sync() async throws { try await Abgleich.lauf(s, { try $0(&self.d) }) { self.s = $0 } } }
+        let s = AbgleichStand.neu(), a = Geraet(d, s), b = Geraet(Daten(), s)
+        do {
+            try await a.sync(); try await b.sync()
+            XCTAssertEqual(b.d.eintraege, a.d.eintraege); XCTAssertEqual(b.d.laufend, a.d.laufend); XCTAssertEqual(b.s.gekoppelt, true)
+            b.d.stopp(); a.d.projekte[0].name = "Neu"
+            try await b.sync(); try await a.sync(); try await b.sync()
+            XCTAssertNil(a.d.laufend); XCTAssertEqual(a.d.eintraege.count, d.eintraege.count + 1); XCTAssertEqual(b.d.projekte[0].name, "Neu")
+        } catch { try? await Abgleich.beenden(s); throw error }
+        try await Abgleich.beenden(s)
+        do { try await b.sync(); XCTFail("sollte beendet sein") } catch Abgleich.Fehler.beendet {}
+    }
+
     func testSpeicher() async throws {
         // ZEIT_ORDNER zeigt in den Tests auf einen eigenen Ordner (siehe Workflow), nie auf echte Daten
         try XCTSkipIf(ProcessInfo.processInfo.environment["ZEIT_ORDNER"] == nil)

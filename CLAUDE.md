@@ -12,4 +12,7 @@
   `index.html` werden dort ebenfalls nachgeschlagen. Bezeichner im Code: Deutsch. Veröffentlichung über GitHub Pages aus `main`.
 - Mac-App in `mac/` (SwiftUI, siehe `mac/README.md`): App, Widget, Pomodoro in der Menüleiste. Datenformat ist das der iPhone-App;
   Änderungen am Datenmodell oder an Rechenregeln in `js/daten.js`/`js/export.js` immer auch in `mac/Kern/` nachziehen. Neue Texte in
-  `mac/werkzeuge/sprache.mjs`. Bau und Prüfung nur über GitHub Actions (macOS). Letzter Schritt laut Auftrag: Abgleich Mac ↔ iPhone.
+  `mac/werkzeuge/sprache.mjs`. Bau und Prüfung nur über GitHub Actions (macOS).
+- Abgleich Mac ↔ iPhone (`abgleich/README.md`): verschlüsseltes Postfach auf Cloudflare. Regeln in `js/zusammen.js` und
+  `mac/Kern/Zusammen.swift` immer gleich halten, danach `node mac/werkzeuge/abgleich.mjs`. Neue Felder im Datenmodell zuerst in der
+  Mac-App ergänzen: Eine Mac-App, die ein Feld nicht kennt, löscht es beim Abgleich.
