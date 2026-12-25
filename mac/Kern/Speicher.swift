@@ -38,10 +38,11 @@ enum Speicher {
     }
 
     /// Erst daneben schreiben, dann umbenennen: Die Datei ist nie halb geschrieben.
-    static func schreiben(_ inhalt: Data, nach ziel: URL) throws {
+    static func schreiben(_ inhalt: Data, nach ziel: URL, nurIch: Bool = false) throws {
         try FileManager.default.createDirectory(at: ordner, withIntermediateDirectories: true)
         let neu = ordner.appendingPathComponent(".neu-\(UUID().uuidString)")
         try inhalt.write(to: neu)
+        if nurIch { chmod(neu.path, 0o600) }
         if rename(neu.path, ziel.path) != 0 { let e = errno; try? FileManager.default.removeItem(at: neu); throw POSIXError(.init(rawValue: e) ?? .EIO) }
     }
 

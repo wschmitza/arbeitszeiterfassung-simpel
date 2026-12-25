@@ -3,6 +3,8 @@ import * as daten from './daten.js'
 import { bezeichnung, kunde, projekt, unterprojekt, unterprojekteVon, neueId, kontingentStand, kontingente, engstes, tagBeginn, netto, pausenMs, kontostand, ueberstunden, sollAm, FREI } from './daten.js'
 import { zwei, uhr, dauer, datum, kw, tagSchluessel, mitternacht, vorzeichen, stundenLesen } from './format.js'
 import * as ausgabe from './export.js'
+import { abgleichen, codeLesen } from './abgleich.js'
+import { nutzlast, zusammen } from './zusammen.js'
 import { T, sprache, gebiet, festeTexte, spracheSetzen } from './sprache.js'
 
 const $ = (id) => document.getElementById(id)
@@ -22,6 +24,7 @@ const gleich = (a, b) => a.projektId === b.projektId && a.unterprojektId === b.u
 let D = daten.laden()
 function sichern() {
   if (!daten.speichern(D)) meldung(T('Speichern fehlgeschlagen – Speicher voll?'))
+  baldAbgleichen()
 }
 
 /* ---------- Ziel der Balken ---------- */
@@ -423,11 +426,11 @@ function blattOeffnen(m) {
 }
 function blattZu() {
   if (document.activeElement?.blur && $('sheet').contains(document.activeElement)) document.activeElement.blur()
-  document.body.classList.toggle('sheet', false); document.body.classList.toggle('hilfe', false)
+  document.body.classList.remove('sheet', 'hilfe', 'abgl')
   ebenenAbgleichen()
 }
 // Nach unten wischen schließt das Blatt (nur wenn es ganz nach oben gescrollt ist)
-for (const el of [$('sheet'), $('hilfe')]) {
+for (const el of [$('sheet'), $('hilfe'), $('abgl')]) {
   let y0 = null, dy = 0, spur = [] // spur: letzte Positionen für die Wischgeschwindigkeit
   const zurueck = () => { el.classList.remove('zieht'); el.style.transform = ''; $('veil').style.opacity = '' }
   el.addEventListener('touchstart', (e) => {
@@ -587,7 +590,7 @@ document.addEventListener('keydown', (e) => { if (e.key === 'Escape') blattZu() 
 // oberste Ebene statt der App; wird anders geschlossen, geht der Verlauf entsprechend zurück.
 history.scrollRestoration = 'manual' // sonst springt die Seite beim Schließen
 let tiefe = history.state?.tiefe || 0, unterwegs = false // unterwegs: history.go() läuft noch
-const blattOffen = () => document.body.matches('.sheet,.hilfe')
+const blattOffen = () => document.body.matches('.sheet,.hilfe,.abgl')
 const ebenen = () => (bearbeite ? 1 : 0) + (blattOffen() ? 1 : 0)
 function ebenenAbgleichen() {
   if (unterwegs) return
@@ -779,11 +782,104 @@ $('ladeDatei').onchange = async () => {
   try {
     const neu = JSON.parse(await f.text())
     if (!daten.gueltig(neu)) throw new Error(T('keine Sicherung dieser App'))
-    if (!confirm(T('Sicherung mit {n} Einträgen laden? Die jetzigen Daten auf diesem Gerät werden ersetzt.', { n: neu.eintraege.length }))) return
-    D = daten.migrieren({ ...daten.leer(), ...neu }); bearbeite = null; drin.clear(); sichern(); alles(); meldung(T('Sicherung geladen'))
+    const frage = gekoppelt() ? 'Sicherung mit {n} Einträgen laden? Solange der Abgleich mit dem Mac läuft, wird sie mit den jetzigen Daten zusammengeführt.' : 'Sicherung mit {n} Einträgen laden? Die jetzigen Daten auf diesem Gerät werden ersetzt.'
+    if (!confirm(T(frage, { n: neu.eintraege.length }))) return
+    const alt = D; D = daten.migrieren({ ...daten.leer(), ...neu })
+    if (gekoppelt()) uebernehmen(zusammen(null, nutzlast(D), nutzlast(alt)), alt)
+    bearbeite = null; drin.clear(); sichern(); alles(); meldung(T('Sicherung geladen'))
   } catch (e) { meldung(T('Laden fehlgeschlagen: {f}', { f: e.message })) }
 }
+
+/* ---------- Abgleich mit dem Mac ---------- */
+// Läuft von selbst: kurz nach jeder Änderung, beim Öffnen und solange die App sichtbar ist alle 15 Sekunden (siehe abgleich.js).
+const ABGLEICH = 'zeiterfassung.abgleich'
+let abglUhr, abglLaeuft = false, abglNochmal = false, abglFehler = false
+const abglStand = () => { try { return JSON.parse(localStorage.getItem(ABGLEICH)) } catch { return null } }
+const gekoppelt = () => !!abglStand()
+const abglMerken = (s) => { if (s) localStorage.setItem(ABGLEICH, JSON.stringify(s)); else localStorage.removeItem(ABGLEICH) }
+/** Übernimmt Zusammengeführtes; Zeitraum und Datum der Sicherung gehören zu diesem Gerät */
+function uebernehmen(neu, hier = D) {
+  D = daten.migrieren({ ...daten.leer(), ...structuredClone(neu), zeitraum: hier.zeitraum, ...(hier.gesichert ? { gesichert: hier.gesichert } : {}) })
+}
+const abglSchreiben = (neu, stand) => {
+  if (neu) { uebernehmen(neu); if (!daten.speichern(D)) throw new Error('speicher') }
+  abglMerken(stand); if (neu) alles()
+}
+function baldAbgleichen() { clearTimeout(abglUhr); abglUhr = setTimeout(abgleich, 400) }
+async function abgleich({ sofort = false } = {}) {
+  if (!gekoppelt()) return
+  if (!sofort && (document.hidden || bearbeite || blattOffen() || document.activeElement?.matches('input'))) return // nicht mitten in einer Eingabe
+  if (abglLaeuft) { abglNochmal = true; return }
+  abglLaeuft = true
+  try {
+    const lauf = async () => { const s = abglStand(); if (s) await abgleichen(s, () => D, (neu, stand) => { if (gekoppelt()) abglSchreiben(neu, stand) }) }
+    await (navigator.locks ? navigator.locks.request(ABGLEICH, lauf) : lauf()) // nur ein Tab zur Zeit
+    abglFehler = false
+  } catch (e) {
+    abglFehler = true
+    if (e.art === 'beendet') { abglMerken(null); meldung(T('Der Abgleich wurde am Mac beendet'), 5000) }
+  } finally {
+    abglLaeuft = false; zeigeAbgleich()
+    if (abglNochmal) { abglNochmal = false; baldAbgleichen() }
+  }
+}
+function zeigeAbgleich() {
+  const s = abglStand(), am = s?.zuletzt && tagSchluessel(s.zuletzt) !== tagSchluessel(Date.now()) ? datum(s.zuletzt) + ', ' : ''
+  const t = s && am + uhr(s.zuletzt), wann = s ? T(abglFehler ? 'zuletzt {t}, gerade keine Verbindung' : 'zuletzt {t}', { t }) : ''
+  $('datenort').textContent = s ? T(abglFehler ? 'Abgleich gerade ohne Verbindung (zuletzt {t})' : 'Mit dem Mac abgeglichen ({t})', { t }) : T('Daten bleiben nur auf diesem Gerät.')
+  $('abgleich').textContent = T(s ? 'Abgleich mit dem Mac' : 'Mit dem Mac abgleichen')
+  $('aneu').hidden = !!s; $('agekoppelt').hidden = !s
+  $('astand').textContent = s ? T('Gekoppelt') + ' · ' + wann : ''
+}
+async function koppeln(text) {
+  const geheim = codeLesen(text)
+  if (!geheim) return meldung(T('Das ist kein Code aus der Mac-App'))
+  if (abglLaeuft) return
+  abglLaeuft = true; meldung(T('Verbinde …'), 20000)
+  try {
+    await abgleichen({ geheim }, () => D, abglSchreiben, true)
+    abglFehler = false; $('acode').value = ''; blattZu(); meldung(T('Gekoppelt – ab jetzt gleichen sich beide Geräte ab'), 5000)
+  } catch (e) {
+    meldung(T(e.art === 'beendet' ? 'Dieser Code gilt nicht mehr – am Mac neu koppeln' : 'Keine Verbindung – bitte noch einmal versuchen'), 5000)
+  } finally { abglLaeuft = false; zeigeAbgleich() }
+}
+async function scannen() {
+  let strom
+  try { strom = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment' }, audio: false }) }
+  catch { return meldung(T('Kamera nicht verfügbar – bitte den Code einfügen'), 5000) }
+  const v = $('avideo'), c = document.createElement('canvas'), x = c.getContext('2d', { willReadFrequently: true })
+  $('akamera').hidden = false; $('ascan').hidden = true
+  let fund = null
+  try {
+    v.srcObject = strom; await v.play(); await ausgabe.skript('vendor/jsQR.min.js')
+    while (!fund && document.body.matches('.abgl') && !document.hidden) {
+      const m = Math.min(1, 640 / Math.max(v.videoWidth, v.videoHeight, 1))
+      c.width = v.videoWidth * m; c.height = v.videoHeight * m
+      if (c.width && c.height) {
+        x.drawImage(v, 0, 0, c.width, c.height)
+        const qr = window.jsQR(x.getImageData(0, 0, c.width, c.height).data, c.width, c.height)
+        if (qr && codeLesen(qr.data)) fund = qr.data
+      }
+      await new Promise((f) => setTimeout(f, 150))
+    }
+  } catch { meldung(T('Kamera nicht verfügbar – bitte den Code einfügen'), 5000) }
+  strom.getTracks().forEach((t) => t.stop()); v.srcObject = null
+  $('akamera').hidden = true; $('ascan').hidden = false
+  if (fund) koppeln(fund)
+}
+$('abgleich').onclick = () => { zeigeAbgleich(); document.body.classList.add('abgl'); ebenenAbgleichen(); abgleich({ sofort: true }) }
+$('abglzu').onclick = blattZu
+$('ascan').onclick = scannen
+$('aform').onsubmit = (e) => { e.preventDefault(); $('acode').blur(); koppeln($('acode').value) }
+$('aende').onclick = () => {
+  if (!confirm(T('Abgleich auf diesem iPhone beenden? Alle Daten bleiben auf beiden Geräten erhalten.'))) return
+  abglMerken(null); zeigeAbgleich(); blattZu(); meldung(T('Abgleich beendet'))
+}
+addEventListener('online', () => abgleich())
+document.addEventListener('visibilitychange', () => abgleich({ sofort: document.hidden })) // beim Verlassen noch schnell übertragen
+setInterval(() => abgleich(), 15e3)
 function zeigeFuss() {
+  zeigeAbgleich()
   const t = D.gesichert, tage = t ? Math.floor((Date.now() - t) / 864e5) : null
   const s = $('sichern')
   s.textContent = T(!t ? 'Sicherung speichern' : tage === 0 ? 'Sicherung speichern (zuletzt heute)' : tage === 1 ? 'Sicherung speichern (zuletzt gestern)' : 'Sicherung speichern (zuletzt vor {n} Tagen)', { n: tage })
@@ -871,6 +967,7 @@ daten.dauerhaftAnfragen()
 zeigeSprache(); themaTitel()
 linkAktion()
 alles(); beobachten(); requestAnimationFrame(schleife)
+abgleich()
 if ('serviceWorker' in navigator && isSecureContext) navigator.serviceWorker.register('sw.js', { updateViaCache: 'none' }).catch(() => {})
 
 /* ---------- Aktualisierung ---------- */
@@ -883,7 +980,7 @@ async function aktualisieren() {
     if (!neu || $('version').textContent.endsWith(' ' + neu) || sessionStorage.getItem('zeit.neu') === neu) return
     await (await navigator.serviceWorker?.getRegistration())?.update()
     const f = document.activeElement
-    if (bearbeite || document.body.matches('.sheet,.hilfe') || f?.matches('input')) return // nicht mitten in einer Eingabe
+    if (bearbeite || blattOffen() || f?.matches('input')) return // nicht mitten in einer Eingabe
     sessionStorage.setItem('zeit.neu', neu) // je Version nur ein Versuch, keine Endlosschleife
     location.reload()
   } catch {} // offline

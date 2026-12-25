@@ -2,7 +2,7 @@
 name: Mac-App
 on:
   push:
-    paths: ['mac/**', 'js/daten.js', 'js/export.js', 'js/format.js', 'js/sprache.js', '.github/workflows/mac.yml']
+    paths: ['mac/**', 'js/daten.js', 'js/export.js', 'js/format.js', 'js/sprache.js', 'js/abgleich.js', 'js/zusammen.js', '.github/workflows/mac.yml']
   workflow_dispatch:
 permissions:
   contents: read
@@ -96,6 +96,20 @@ jobs:
           taste 'key code 49 using command down'; sleep 2; taste 'keystroke "Wartungsvertrag"'; sleep 6; foto spotlight; taste 'key code 36'; sleep 3; foto spotlight-liste; klick 640,510; sleep 1; foto spotlight-klick; cliclick dc:640,510; sleep 3; foto spotlight-geoeffnet
           log show --last 10m --info --predicate 'subsystem == "io.github.wschmitza.zeiterfassung"' | tail -20
           pluginkit -m -v -p com.apple.widgetkit-extension | grep zeiterfassung
+          ls ~/Library/Logs/DiagnosticReports | grep -i zeit || echo "keine Abstürze"
+      - name: Abgleich mit dem iPhone
+        run: |
+          B="$RUNNER_TEMP/bilder"; O="$HOME/Library/Application Support/Zeiterfassung"
+          pkill -x Zeitgeld || true; sleep 1; node werkzeuge/demo.mjs > "$O/daten.json"
+          open /Applications/Zeitgeld.app; sleep 5
+          # Bilder verkleinert auch ins Protokoll, damit das Aussehen ohne Download prüfbar ist
+          foto() { sleep 1; screencapture -x "$B/$1.png"; sips -Z 1000 -s format jpeg -s formatOptions 45 "$B/$1.png" --out "$RUNNER_TEMP/k.jpg" >/dev/null; echo "BILD $1 $(base64 -i "$RUNNER_TEMP/k.jpg" | tr -d '\n')"; }
+          osascript -e 'tell application "System Events" to tell process "Zeitgeld" to click (first menu item of menu 1 of menu bar item 3 of menu bar 1 whose name starts with "Mit iPhone")'
+          foto abgleich-1; cliclick c:985,560; sleep 3; foto abgleich-2
+          test "$(stat -f %Lp "$O/abgleich.json")" = 600 || echo "::error::abgleich.json fehlt oder ist für andere lesbar"
+          node werkzeuge/abgleich-pruefen.mjs pruefen "$O"; foto abgleich-3
+          node werkzeuge/abgleich-pruefen.mjs beenden "$O"; sleep 33; foto abgleich-4
+          test ! -e "$O/abgleich.json" || echo "::error::Mac hat das Ende nicht bemerkt"
           ls ~/Library/Logs/DiagnosticReports | grep -i zeit || echo "keine Abstürze"
       - uses: actions/upload-artifact@v4
         if: always()

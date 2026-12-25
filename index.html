@@ -127,8 +127,8 @@ try{const s=localStorage.getItem('zeit.sprache')||(/^de\b/i.test(navigator.langu
 </section>
 
 <footer class="mut">
-  <span>Daten bleiben nur auf diesem Gerät. <span id="version">· Version 26</span></span>
-  <span class="links"><button class="link" id="sichern">Sicherung speichern</button><button class="link" id="laden">Sicherung laden</button></span>
+  <span><span id="datenort">Daten bleiben nur auf diesem Gerät.</span> <span id="version">· Version 27</span></span>
+  <span class="links"><button class="link" id="sichern">Sicherung speichern</button><button class="link" id="laden">Sicherung laden</button><button class="link" id="abgleich">Mit dem Mac abgleichen</button></span>
   <input type="file" id="ladeDatei" accept="application/json,.json" hidden>
   <span class="knoepfe"><button id="sprache" class="upS"></button><button id="theme" class="upS" aria-label="Hell- oder Dunkelmodus umschalten"></button></span>
 </footer>
@@ -174,6 +174,23 @@ try{const s=localStorage.getItem('zeit.sprache')||(/^de\b/i.test(navigator.langu
   <div class="urlrow in"><code id="ustopp"></code><button class="upS" data-copy="ustopp">Kopieren</button></div>
   <p data-html class="mut" style="margin:0">Die Links öffnen die App in Safari. Deshalb die App zum Erfassen ebenfalls in Safari nutzen, nicht als Symbol auf dem Home-Bildschirm: beide haben getrennte Daten.</p>
   <button class="zu up" id="hilfezu">Schließen</button>
+</div>
+<div id="abgl" class="up" role="dialog" aria-modal="true" aria-labelledby="ahead">
+  <div class="griff" aria-hidden="true"></div>
+  <h2 id="ahead">Abgleich mit dem Mac</h2>
+  <div id="aneu">
+    <p data-html>In der Mac-App unten <b>Mit iPhone abgleichen</b> wählen und den Code von hier aus scannen.</p>
+    <div id="akamera" hidden><video id="avideo" playsinline muted></video></div>
+    <button class="go" id="ascan">Code scannen</button>
+    <form class="urlrow in" id="aform"><input id="acode" aria-label="Oder Code einfügen" placeholder="Oder Code einfügen" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="go"><button class="upS">Koppeln</button></form>
+    <p class="mut">Die Daten beider Geräte werden zusammengeführt, nichts wird ersetzt. Übertragen wird verschlüsselt; lesen können sie nur deine Geräte.</p>
+  </div>
+  <div id="agekoppelt" hidden>
+    <p id="astand" role="status"></p>
+    <p class="mut">Läuft von selbst, solange die App offen ist. Übertragen wird verschlüsselt; lesen können die Daten nur deine Geräte.</p>
+    <button class="link warn" id="aende">Abgleich beenden</button>
+  </div>
+  <button class="zu up" id="abglzu">Schließen</button>
 </div>
 <div id="toast" class="up" role="status"></div>
 

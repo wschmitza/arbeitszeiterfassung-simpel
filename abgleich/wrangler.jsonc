@@ -1,0 +1,12 @@
+{
+  // Veröffentlichen: npx wrangler deploy (im Ordner abgleich/)
+  "name": "zeitgeld-abgleich",
+  "main": "worker.js",
+  "compatibility_date": "2026-07-01",
+  "workers_dev": true,
+  "preview_urls": false,
+  "vars": { "EU": "ja" }, // Speicherung nur in der EU
+  "durable_objects": { "bindings": [{ "name": "POSTFACH", "class_name": "Postfach" }] },
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Postfach"] }],
+  "ratelimits": [{ "name": "BREMSE", "namespace_id": "7301", "simple": { "limit": 60, "period": 60 } }]
+}

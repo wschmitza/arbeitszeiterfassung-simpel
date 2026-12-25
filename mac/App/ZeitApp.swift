@@ -23,6 +23,8 @@ struct ZeitApp: App {
                 Divider()
                 Button(T("Sicherung speichern …")) { z.sicherungSpeichern() }.keyboardShortcut("s")
                 Button(T("Sicherung laden …")) { z.sicherungLaden() }.keyboardShortcut("o")
+                Divider()
+                Button(T("Mit iPhone abgleichen") + " …") { z.blatt = .iphone }
             }
             CommandMenu(T("Zeit")) {
                 Button(z.d.lage == .laeuft ? T("Stopp") : z.d.lage == .pause ? T("Weiter") : T("Start")) { z.tu { $0.umschalten() } }.keyboardShortcut(.return)
@@ -61,6 +63,7 @@ private struct Fensterbefehl: Commands {
     }
     func application(_: NSApplication, continue a: NSUserActivity, restorationHandler _: @escaping ([any NSUserActivityRestoring]) -> Void) -> Bool { NotizSuche.geoeffnet(a); return a.activityType == CSSearchableItemActionType }
     func applicationDidResignActive(_: Notification) { Zustand.einer.notizSichern() }
+    func applicationDidBecomeActive(_: Notification) { Zustand.einer.abgleichen() }
     func applicationWillTerminate(_: Notification) { Zustand.einer.notizSichern() }
     // Fenster zu heißt nicht beendet: Pomodoro und Zeit laufen in der Menüleiste weiter
     func applicationShouldTerminateAfterLastWindowClosed(_: NSApplication) -> Bool { false }

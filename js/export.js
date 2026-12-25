@@ -114,7 +114,7 @@ export function markdown(d) {
   return { name: dateiname(b, 'md'), typ: 'text/markdown', inhalt: md }
 }
 
-function skript(src) {
+export function skript(src) {
   return new Promise((ok, fehler) => {
     if (document.querySelector(`script[src="${src}"]`)) return ok()
     const s = document.createElement('script')

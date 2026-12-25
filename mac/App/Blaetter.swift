@@ -1,5 +1,6 @@
-// Eingabefenster über dem Hauptfenster: Projekt, Unterprojekte, freie Tage.
+// Eingabefenster über dem Hauptfenster: Projekt, Unterprojekte, freie Tage, Abgleich mit dem iPhone.
 import SwiftUI
+import CoreImage.CIFilterBuiltins
 
 struct BlattEbene: View {
     @Environment(Zustand.self) private var z
@@ -12,10 +13,11 @@ struct BlattEbene: View {
                     case .projekt(let neu): reiter(neu ? "neu" : "bearbeiten"); ProjektBlatt(neu: neu).id(neu)
                     case .unterprojekte: reiter("unter"); UnterprojektBlatt()
                     case .frei: FreiBlatt()
+                    case .iphone: IPhoneBlatt()
                     }
                 }
                 .padding(24).frame(width: 470).background(rund(32).fill(Color.bg).shadow(color: .black.opacity(0.3), radius: 30, y: 12))
-                .overlay(alignment: .topTrailing) { if b == .frei { Button { z.blatt = nil } label: { RundSymbol(symbol: "xmark", groesse: 30) }.buttonStyle(.tasten).padding(18).accessibilityLabel(T("Schließen")) } }
+                .overlay(alignment: .topTrailing) { if b == .frei || b == .iphone { Button { z.blatt = nil } label: { RundSymbol(symbol: "xmark", groesse: 30) }.buttonStyle(.tasten).padding(18).accessibilityLabel(T("Schließen")) } }
                 .transition(.scale(scale: 0.96).combined(with: .opacity))
             }
         }.animation(.spring(duration: 0.3), value: z.blatt)
@@ -203,5 +205,44 @@ private struct FreiBlatt: View {
             return T(n == 1 ? "1 Tag eingetragen: {a}" : "{n} Tage eingetragen: {a}", ["n": n, "a": T(FREI[art]!)])
         }
         self.von = nil; bis = nil
+    }
+}
+
+/// Koppeln per QR-Code; danach Stand und Beenden
+private struct IPhoneBlatt: View {
+    @Environment(Zustand.self) private var z
+    @State private var codeZeigen = false
+    var body: some View {
+        Titel(T("Abgleich mit dem iPhone"))
+        if let s = z.abgleich {
+            if s.gekoppelt == true {
+                Text(T("Gekoppelt") + " · " + T(z.abgleichFehler ? "zuletzt {t}, gerade keine Verbindung" : "zuletzt {t}", ["t": z.abgleichZuletzt])).font(.geist(14, .halbfett)).foregroundStyle(Color.ink)
+                Hinweis(T("Läuft von selbst, solange die App offen ist. Übertragen wird verschlüsselt; lesen können die Daten nur deine Geräte."))
+            } else {
+                Hinweis(T("Am iPhone in der App ganz unten „Mit dem Mac abgleichen“ antippen und diesen Code scannen."))
+            }
+            if s.gekoppelt != true || codeZeigen {
+                if z.abgleichFehler { Text(T("Keine Verbindung – wird von selbst wiederholt")).font(.geist(13, .halbfett)).foregroundStyle(Color.warn) }
+                HStack { Spacer(); qr(s.code).accessibilityLabel(T("QR-Code zum Koppeln")); Spacer() }
+                Hinweis(T("Nur dem eigenen iPhone zeigen: Wer den Code hat, kann die Daten lesen."))
+            }
+            HStack(spacing: 18) {
+                Verweis(T("Abgleich beenden"), warn: true) { z.abgleichBeenden() }
+                Spacer()
+                if s.gekoppelt == true, !codeZeigen { Verweis(T("Code erneut zeigen")) { codeZeigen = true } }
+                else { Kapsel(T("Code kopieren")) { NSPasteboard.general.clearContents(); NSPasteboard.general.setString(s.code, forType: .string); z.zeige(T("Code kopiert")) } }
+            }
+        } else {
+            Hinweis(T("Zeiten, Projekte und Notizen sind danach auf beiden Geräten gleich. Beim ersten Mal werden die Daten zusammengeführt, nichts wird ersetzt."))
+            Hinweis(T("Übertragen wird verschlüsselt über ein eigenes Postfach im Internet. Den Schlüssel haben nur deine Geräte."))
+            HStack { Spacer(); Kapsel(T("iPhone koppeln"), symbol: "qrcode", hervor: true) { z.koppeln() } }
+        }
+    }
+    @ViewBuilder private func qr(_ text: String) -> some View {
+        let f = CIFilter.qrCodeGenerator()
+        let _ = (f.message = Data(text.utf8), f.correctionLevel = "M")
+        if let b = f.outputImage, let c = CIContext().createCGImage(b, from: b.extent) {
+            Image(decorative: c, scale: 1).interpolation(.none).resizable().frame(width: 200, height: 200).padding(16).background(rund(24).fill(.white))
+        }
     }
 }

@@ -409,8 +409,11 @@ private struct Fuss: View {
     var body: some View {
         let tage = z.d.gesichert.map { Int((z.jetzt - $0) / (24 * STUNDE)) }
         HStack(spacing: 18) {
-            Hinweis(T("Daten bleiben nur auf diesem Mac.") + " · Version " + (Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? ""))
+            let ort = z.abgleich == nil ? T("Daten bleiben nur auf diesem Mac.") : z.abgleich?.gekoppelt != true ? T("Abgleich wartet auf das iPhone")
+                : z.abgleichFehler ? T("Abgleich gerade ohne Verbindung (zuletzt {t})", ["t": z.abgleichZuletzt]) : T("Mit dem iPhone abgeglichen ({t})", ["t": z.abgleichZuletzt])
+            Hinweis(ort + " · Version " + (Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? ""))
             Spacer()
+            Verweis(T(z.abgleich == nil ? "Mit iPhone abgleichen" : "Abgleich mit dem iPhone")) { z.blatt = .iphone }
             Verweis(T(tage == nil ? "Sicherung speichern" : tage == 0 ? "Sicherung speichern (zuletzt heute)" : tage == 1 ? "Sicherung speichern (zuletzt gestern)" : "Sicherung speichern (zuletzt vor {n} Tagen)", ["n": tage ?? 0]),
                     warn: !z.d.eintraege.isEmpty && (tage ?? 99) > 14) { z.sicherungSpeichern() }
             Verweis(T("Sicherung laden")) { z.sicherungLaden() }
